@@ -1,7 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, LogIn, Mail } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { loginSchema } from "@/lib/validation/schemas";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,18 @@ export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [resetSent, setResetSent] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
+  const [resent, setResent] = useState<string | null>(null);
+
+  const resend = () => start(async () => {
+    if (!unconfirmed) return;
+    const { error } = await supabaseBrowser().auth.resend({
+      type: "signup",
+      email: unconfirmed,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding/verify` },
+    });
+    setResent(error ? (/rate|seconds/i.test(error.message) ? "Please wait a minute before asking again." : error.message) : `A new confirmation link was sent to ${unconfirmed}.`);
+  });
 
   return (
     <form
@@ -21,9 +33,16 @@ export function LoginForm({ next }: { next: string }) {
         const parsed = loginSchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
         if (!parsed.success) return setError(parsed.error.issues[0].message);
         start(async () => {
-          setError(null);
+          setError(null); setUnconfirmed(null); setResent(null);
           const { error } = await supabaseBrowser().auth.signInWithPassword(parsed.data);
-          if (error) return setError(error.message === "Email not confirmed" ? "Please confirm your email first — check your inbox." : "Incorrect email or password");
+          if (error) {
+            if (error.code === "email_not_confirmed" || /not confirmed/i.test(error.message)) {
+              setUnconfirmed(parsed.data.email);
+              return setError("Please confirm your email first — open the link we sent you.");
+            }
+            if (/rate|too many/i.test(error.message)) return setError("Too many attempts. Please wait a few minutes and try again.");
+            return setError("Incorrect email or password");
+          }
           router.replace(next);
           router.refresh();
         });
@@ -31,20 +50,15 @@ export function LoginForm({ next }: { next: string }) {
     >
       <Field label="Email" htmlFor="email"><Input id="email" name="email" type="email" autoComplete="email" required /></Field>
       <Field label="Password" htmlFor="password"><Input id="password" name="password" type="password" autoComplete="current-password" required /></Field>
+      <div className="-mt-2 text-right"><Link className="text-sm font-medium text-emerald-700 hover:underline" href="/forgot-password">Forgot password?</Link></div>
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-      <Button className="w-full" size="lg" disabled={pending}>{pending && <Loader2 className="animate-spin" />}Sign in</Button>
-      <button
-        type="button"
-        className="w-full text-center text-sm text-slate-500 hover:text-slate-800"
-        onClick={async (e) => {
-          const email = (e.currentTarget.form?.elements.namedItem("email") as HTMLInputElement)?.value;
-          if (!email) return setError("Enter your email first");
-          await supabaseBrowser().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/passenger/profile` });
-          setResetSent(true);
-        }}
-      >
-        {resetSent ? "If that email exists, a reset link is on its way." : "Forgot password?"}
-      </button>
+      {unconfirmed && (
+        <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          {resent ?? "Didn't get the email?"}{" "}
+          {!resent && <button type="button" onClick={resend} disabled={pending} className="inline-flex items-center gap-1 font-semibold underline"><Mail className="size-4" />Resend confirmation email</button>}
+        </div>
+      )}
+      <Button className="w-full" size="lg" disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : <LogIn />}Sign in</Button>
     </form>
   );
 }

@@ -6,15 +6,19 @@ const phone = z
   .trim()
   .regex(/^(\+92|0)?3\d{9}$/, "Enter a valid Pakistani mobile number, e.g. 03001234567");
 
+/** One password rule everywhere: registration, reset and change. */
+export const passwordSchema = z
+  .string()
+  .min(10, "Use at least 10 characters")
+  .max(72, "Use at most 72 characters")
+  .regex(/[A-Za-z]/, "Include a letter")
+  .regex(/\d/, "Include a number");
+
 export const registerSchema = z.object({
   fullName: z.string().trim().min(3, "Enter your full legal name").max(120),
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
   phone,
-  password: z
-    .string()
-    .min(10, "Use at least 10 characters")
-    .regex(/[A-Za-z]/, "Include a letter")
-    .regex(/\d/, "Include a number"),
+  password: passwordSchema,
   universityId: z.string().trim().min(3, "Enter your CMS / employee ID").max(30).regex(/^[A-Za-z0-9-\/]+$/, "Letters, numbers, - and / only"),
   cnic: z.string().trim().refine(isValidCnic, "CNIC must have 13 digits, e.g. 54400-1234567-1"),
   campusId: z.string().uuid("Choose your campus"),

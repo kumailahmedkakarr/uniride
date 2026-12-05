@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { registerLicence } from "@/lib/actions/identity";
+import { passwordSchema } from "@/lib/validation/schemas";
 import { errorMessage } from "@/lib/format";
 import { normalizePhone } from "@/lib/security/mask";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,18 +41,29 @@ export function ProfileForms({ userId, phone, language, languages }: { userId: s
             if (error) return errorMessage(error);
             router.refresh();
           }} />
-        <form className="flex flex-wrap items-end gap-2 border-t pt-4" onSubmit={async (e) => {
+        <form className="grid gap-3 border-t pt-4 sm:grid-cols-3 sm:items-end" onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget;
-          const pw = String(new FormData(form).get("pw"));
-          if (pw.length < 10 || !/\d/.test(pw) || !/[A-Za-z]/.test(pw)) return setPwMsg("At least 10 characters with a letter and a number");
-          const { error } = await supabaseBrowser().auth.updateUser({ password: pw });
-          setPwMsg(error ? error.message : "Password updated");
+          const fd = new FormData(form);
+          const current = String(fd.get("currentPw") ?? "");
+          const parsed = passwordSchema.safeParse(fd.get("pw"));
+          if (!current) return setPwMsg("Enter your current password");
+          if (!parsed.success) return setPwMsg(parsed.error.issues[0].message);
+          if (fd.get("pw") !== fd.get("pw2")) return setPwMsg("New passwords do not match");
+          const sb = supabaseBrowser();
+          const { data: { user } } = await sb.auth.getUser();
+          if (!user?.email) return setPwMsg("Please sign in again");
+          // Re-check the current password so an unattended, signed-in device cannot change it.
+          const { error: authError } = await sb.auth.signInWithPassword({ email: user.email, password: current });
+          if (authError) return setPwMsg("Current password is incorrect");
+          const { error } = await sb.auth.updateUser({ password: parsed.data });
+          setPwMsg(error ? (/different from the old/i.test(error.message) ? "Choose a password you have not used before" : error.message) : "Password updated");
           if (!error) form.reset();
         }}>
-          <Field label="New password" htmlFor="pw" className="flex-1"><Input id="pw" name="pw" type="password" autoComplete="new-password" /></Field>
-          <Button size="sm" variant="outline">Change password</Button>
-          {pwMsg && <span className="w-full text-sm text-slate-600">{pwMsg}</span>}
+          <Field label="Current password" htmlFor="currentPw"><Input id="currentPw" name="currentPw" type="password" autoComplete="current-password" /></Field>
+          <Field label="New password" htmlFor="pw"><Input id="pw" name="pw" type="password" autoComplete="new-password" /></Field>
+          <Field label="Confirm new password" htmlFor="pw2"><Input id="pw2" name="pw2" type="password" autoComplete="new-password" /></Field>
+          <div className="flex items-center gap-3 sm:col-span-3"><Button size="sm" variant="outline">Change password</Button>{pwMsg && <span className="text-sm text-slate-600" role="status">{pwMsg}</span>}</div>
         </form>
       </CardContent>
     </Card>

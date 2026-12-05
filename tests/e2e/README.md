@@ -16,6 +16,7 @@ node tests/e2e/03-admin-verify.cjs    # admin approves both
 node tests/e2e/04-vehicle.cjs         # licence + bike + documents
 node tests/e2e/05-pay-approve.cjs     # sandbox fee, admin approves licence and vehicle
 node tests/e2e/06-ride-now.cjs        # online → request → accept → live GPS → codes → cash → rating
+node tests/e2e/07-auth.cjs            # account system A–Z (31 checks; reads emails from Mailpit)
 ```
 
 Set `SHOTS=/some/dir` to keep screenshots and screen recordings. Browser

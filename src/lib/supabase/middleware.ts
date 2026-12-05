@@ -7,7 +7,16 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response; // not configured: pages will show a setup error
+  if (!url || !key) {
+    // Not configured yet: every page that needs the database shows the setup
+    // checklist instead of crashing. The landing and offline pages still work.
+    const path = request.nextUrl.pathname;
+    if (path === "/" || path === "/setup" || path === "/offline") return response;
+    const setup = request.nextUrl.clone();
+    setup.pathname = "/setup";
+    setup.search = "";
+    return path.startsWith("/api/") ? NextResponse.json({ error: "Service not configured" }, { status: 503 }) : NextResponse.rewrite(setup);
+  }
 
   const supabase = createServerClient(url, key, {
     cookies: {

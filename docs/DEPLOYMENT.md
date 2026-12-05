@@ -17,11 +17,38 @@ bike/car categories, bike fee Rs 300, car fee Rs 1000, commission 10%, petrol Rs
 `payments.mode = sandbox`). All values are editable later in Admin → Settings.
 
 In the Supabase dashboard:
-1. **Auth → URL configuration**: Site URL = your app URL; add
-   `https://<app>/auth/callback` to the redirect allow-list.
-2. **Auth → Providers → Email**: enable "Confirm email"; enable leaked-password protection.
-3. **Auth → Email templates / SMTP**: configure a real SMTP sender for production.
-4. **Project settings → API**: copy the URL, `anon` key and `service_role` key.
+1. **Authentication → URL Configuration**: Site URL = your app URL (e.g.
+   `https://uniride.vercel.app`); add `https://<app>/**` to Redirect URLs.
+2. **Authentication → Sign In / Providers → Email**: keep "Confirm email" on;
+   turn on leaked-password protection; minimum password length 10.
+3. **Authentication → Emails → Templates** — replace the body of these three
+   templates with the files in `supabase/templates/` (same subjects as in
+   `supabase/config.jsonc`):
+   | Template | File |
+   |---|---|
+   | Confirm signup | `confirmation.html` |
+   | Reset password | `recovery.html` |
+   | Change email address | `email_change.html` |
+
+   Why: the default links only work in the browser that asked for them, so a
+   reset requested on a PC and opened on a phone fails. These templates link to
+   `/auth/callback?token_hash=…`, which works on any device. (Without them the
+   app still works in the same browser, and a confirmation opened elsewhere
+   sends the user to sign in.)
+4. **Authentication → Emails → SMTP Settings**: set a real sender (e.g. the
+   university mail server, Resend, Brevo). Supabase's built-in sender is for
+   testing only and allows just a few emails per hour.
+5. **Project Settings → Data API / API Keys**: copy the Project URL, the
+   `anon` key and the `service_role` key into the hosting environment.
+
+### Account system (what users get)
+Registration with CNIC / CMS duplicate checks → confirmation email (resend
+from the sign-in page) → identity verification upload → admin approval.
+Sign-in returns users to the page they asked for; "Forgot password?" sends a
+reset link that opens a "Set a new password" page; Profile → Change password
+requires the current password. Until the environment variables exist, every
+database page shows a "Setup required" checklist instead of an error.
+`tests/e2e/07-auth.cjs` checks all of this (31 checks) against a local stack.
 
 ### First super admin
 After registering normally through the app, run in the SQL editor:
