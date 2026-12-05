@@ -71,6 +71,7 @@ export default async function ActiveRide() {
                       </div>
                       <div className="flex gap-2">{t.trip_status && <StatusBadge status={t.trip_status} />}{t.trip_payment_status && <StatusBadge status={t.trip_payment_status} />}</div>
                     </div>
+                    {inProgress && ride.is_instant && t.trip_status === "confirmed" && <RpcButton fn="cancel_instant_trip" args={{ p_ride_id: ride.id }} reasonArg="p_reason" reasonLabel="Reason (shared with the passenger)" label="Cancel this trip" variant="ghost" size="sm" />}
                     {inProgress && <TripActions tripId={t.trip_id!} status={t.trip_status!} paymentMethod={t.payment_method} paymentStatus={t.trip_payment_status} amount={t.quoted_contribution} name={t.passenger_name} />}
                   </li>))}
                 </ul>

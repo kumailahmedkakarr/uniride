@@ -92,6 +92,7 @@ export interface Ride {
   helmet_available: boolean;
   status: RideStatus;
   cancel_reason: string | null;
+  is_instant?: boolean;
   started_at: string | null;
   completed_at: string | null;
 }

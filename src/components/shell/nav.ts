@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, GraduationCap, BriefcaseBusiness, Car, Receipt, Route, CalendarCheck, Percent, AlertCircle, CreditCard,
   Wallet, Building2, MapPinned, MessageSquareWarning, Siren, BarChart3, Bell, Settings, ShieldCheck, ScrollText, PlusCircle, Bike,
-  Inbox, Navigation, TrendingUp, History, Star, LifeBuoy, UserRound, Search, ListChecks, BookmarkCheck, Repeat, PhoneCall, Home,
+  Inbox, Navigation, TrendingUp, History, Star, LifeBuoy, UserRound, Search, ListChecks, BookmarkCheck, Repeat, PhoneCall, Home, Zap, Power,
 } from "lucide-react";
 
 export interface NavItem {
@@ -39,7 +39,8 @@ export const RIDER_NAV: NavItem[] = [
   { href: "/rider", label: "Dashboard", icon: LayoutDashboard, mobile: true },
   { href: "/rider/vehicles/new", label: "Register Vehicle", icon: PlusCircle },
   { href: "/rider/vehicles", label: "My Vehicles", icon: Bike },
-  { href: "/rider/offer", label: "Offer a Ride", icon: Navigation, mobile: true },
+  { href: "/rider/online", label: "Go Online (Ride now)", icon: Power, mobile: true },
+  { href: "/rider/offer", label: "Offer a Ride", icon: Navigation },
   { href: "/rider/rides", label: "My Rides", icon: Route },
   { href: "/rider/requests", label: "Booking Requests", icon: Inbox, mobile: true },
   { href: "/rider/active", label: "Active Ride", icon: Car, mobile: true },
@@ -57,9 +58,10 @@ export const RIDER_NAV: NavItem[] = [
 
 export const PASSENGER_NAV: NavItem[] = [
   { href: "/passenger", label: "Home", icon: Home, mobile: true },
+  { href: "/passenger/request", label: "Ride Now", icon: Zap, mobile: true },
   { href: "/passenger/find", label: "Find a Ride", icon: Search, mobile: true },
   { href: "/passenger/rides", label: "Available Rides", icon: ListChecks },
-  { href: "/passenger/bookings", label: "My Bookings", icon: BookmarkCheck, mobile: true },
+  { href: "/passenger/bookings", label: "My Bookings", icon: BookmarkCheck },
   { href: "/passenger/active", label: "Active Ride", icon: Navigation, mobile: true },
   { href: "/passenger/payments", label: "Payment History", icon: CreditCard },
   { href: "/passenger/locations", label: "Saved Locations", icon: MapPinned },

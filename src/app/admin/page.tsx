@@ -26,6 +26,8 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
     supabase.from("campuses").select("id, name").order("name"),
     supabase.rpc("admin_campus_breakdown"),
   ]);
+  const { data: instant } = await supabase.rpc("admin_instant_stats", { p_campus_id: campus });
+  const inst = (instant ?? {}) as Stats;
   const st = (stats ?? {}) as Stats;
   const chart = ((series ?? []) as Record<string, number | string>[]).map((r) => ({ ...r, label: String(r.day).slice(5) }));
 
@@ -36,6 +38,12 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       {error && <Alert tone="error" title="Could not load statistics">{error.message}</Alert>}
       {(st.active_sos ?? 0) > 0 && <Alert tone="error" title={`${st.active_sos} active SOS alert(s)`} className="mb-4"><Link className="font-semibold underline" href="/admin/emergency">Open emergency monitoring</Link></Alert>}
 
+      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard label="Riders online now" value={inst.drivers_online ?? 0} tone="good" />
+        <StatCard label="Ride-now requests searching" value={inst.searching ?? 0} tone={(inst.searching ?? 0) > 0 ? "warn" : "default"} />
+        <StatCard label="Ride-now matched (7 days)" value={inst.accepted_7d ?? 0} />
+        <StatCard label="Ride-now unmatched (7 days)" value={inst.expired_7d ?? 0} hint="Expired with no rider" />
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         <StatCard label="Total users" value={st.total_users ?? 0} href="/admin/users" />
         <StatCard label="Students" value={st.students ?? 0} />

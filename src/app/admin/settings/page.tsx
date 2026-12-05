@@ -14,6 +14,7 @@ const GROUPS: [string, string, string][] = [
   ["booking.", "Booking limits", "Seat limits, how far ahead rides can be published and request expiry."],
   ["cancellation.", "Cancellation rules", "Late-cancellation thresholds (late cancellations are recorded in the audit log)."],
   ["ride.", "Ride operation", "Ride start window."],
+  ["instant.", "Ride now (on-demand)", "Turn on-demand requests on or off, the matching radius, how long a request searches, and when idle riders are taken offline."],
   ["payments.", "Payments", "Sandbox keeps all digital payments in clearly-labelled test mode. Switch to live only after gateway credentials are configured and tested."],
   ["safety.", "Safety", "Emergency contacts and helmet / seat-belt policy."],
   ["location.", "Location privacy", "GPS retention period."],

@@ -60,6 +60,9 @@ export default async function RideDetail({ params }: { params: Promise<{ id: str
 
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
+          {ride.is_instant && trip?.status === "confirmed" && ride.status === "in_progress" && (
+            <Alert tone="success" title="Your rider is on the way">Track them on the map below. Share your pickup code only when you meet.</Alert>
+          )}
           {trip && (trip.status === "confirmed" || trip.status === "picked_up") && (
             <Card className="border-emerald-300 ring-2 ring-emerald-200">
               <CardHeader><CardTitle>Your trip codes</CardTitle><CardDescription>Share each code with the rider only at that moment. Never share them by message.</CardDescription></CardHeader>
@@ -97,7 +100,10 @@ export default async function RideDetail({ params }: { params: Promise<{ id: str
               <RpcButton fn="cancel_booking" args={{ p_request_id: liveReq.id }} reasonArg="p_reason" reasonRequired={false} reasonLabel="Reason (optional)" label="Cancel request" variant="outline" size="sm" />
             </CardContent></Card>
           )}
-          {trip?.status === "confirmed" && req && ride.status === "scheduled" && (
+          {trip?.status === "confirmed" && ride.is_instant && ride.status === "in_progress" && (
+            <RpcButton fn="cancel_instant_trip" args={{ p_ride_id: ride.id }} reasonArg="p_reason" reasonLabel="Reason for cancelling" label="Cancel ride" variant="outline" className="w-full" />
+          )}
+          {trip?.status === "confirmed" && req && ride.status === "scheduled" && !ride.is_instant && (
             <RpcButton fn="cancel_booking" args={{ p_request_id: req.id }} reasonArg="p_reason" reasonLabel="Reason for cancelling" label="Cancel my booking" variant="outline" className="w-full" />
           )}
         </div>
