@@ -33,7 +33,7 @@ export function TripActions({ tripId, status, paymentMethod, paymentStatus, amou
       <div className="space-y-2 rounded-xl bg-slate-50 p-3">
         <p className="text-sm font-medium">{stage === "start" ? `Ask ${name} for their pickup (start) code` : `Ask ${name} for their drop-off (end) code`}</p>
         <div className="flex gap-2">
-          <Input inputMode="numeric" pattern="[0-9]*" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="6-digit code" className="max-w-40 font-mono tracking-widest" aria-label="Trip code" />
+          <Input inputMode="numeric" pattern="[0-9]*" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="4-digit code" className="max-w-40 font-mono tracking-widest" aria-label="Trip code" />
           <Button disabled={pending || otp.length < 4 || (stage === "end" && isCash && !cash)} onClick={() => call(stage === "start" ? "verify_pickup" : "complete_trip")}>{stage === "start" ? "Confirm pickup" : "Complete trip"}</Button>
         </div>
         {stage === "end" && isCash && (

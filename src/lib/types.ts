@@ -76,6 +76,8 @@ export interface Ride {
   destination_lat: number;
   destination_lng: number;
   pickup_point_name: string;
+  pickup_lat: number | null;
+  pickup_lng: number | null;
   departure_at: string;
   distance_km: number;
   distance_source: string;
@@ -100,6 +102,8 @@ export interface SearchRide {
   origin_name: string;
   destination_name: string;
   pickup_point_name: string;
+  pickup_lat: number | null;
+  pickup_lng: number | null;
   origin_lat: number;
   origin_lng: number;
   destination_lat: number;
