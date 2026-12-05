@@ -32,7 +32,12 @@ export function GpsSharer({ rideId, userId, active, autoStart = false }: { rideI
         setStatus(error ? `Not shared: ${error.message}` : `Shared at ${new Date().toLocaleTimeString()}`);
         if (error) setOn(false);
       },
-      (err) => { setStatus(err.code === 1 ? "Location permission denied" : "Could not read location"); setOn(false); },
+      // Only a denied permission stops sharing. A timeout or weak signal (indoors,
+      // under a roof) is temporary, and the watch keeps delivering fixes once it recovers.
+      (err) => {
+        if (err.code === 1) { setStatus("Location permission denied"); setOn(false); }
+        else setStatus("Weak GPS signal — still trying…");
+      },
       { enableHighAccuracy: true, maximumAge: 10_000, timeout: 20_000 },
     );
     return () => { if (watch.current !== null) navigator.geolocation.clearWatch(watch.current); };

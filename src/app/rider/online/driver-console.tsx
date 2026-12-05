@@ -43,7 +43,7 @@ export function DriverConsole({ vehicles, initialOnline, initialVehicle, busyRid
         lastSent.current = Date.now();
         const { error } = await sb.rpc("update_driver_location", { p_lat: p.coords.latitude, p_lng: p.coords.longitude });
         if (error) { setOnline(false); setError(errorMessage(error)); }
-      }, () => setError("Location permission is needed to stay online"), { enableHighAccuracy: true, maximumAge: 15000 });
+      }, (err) => setError(err.code === 1 ? "Location permission is needed to stay online" : "Weak GPS signal — still trying…"), { enableHighAccuracy: true, maximumAge: 15000 });
     }
     const ch = sb.channel("driver-notifs").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, load).subscribe();
     const poll = setInterval(load, 10_000);
