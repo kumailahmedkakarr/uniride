@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
  * Provider-side live location. Uses foreground geolocation only, sends at
  * most one point every 15 s, and stops automatically when the ride is no
  * longer in progress (the DB also rejects points for other ride states).
+ * Ride Now trips start sharing automatically (the rider is already online and
+ * the passenger is waiting to see them approach); the rider can still stop it.
  */
-export function GpsSharer({ rideId, userId, active }: { rideId: string; userId: string; active: boolean }) {
-  const [on, setOn] = useState(false);
+export function GpsSharer({ rideId, userId, active, autoStart = false }: { rideId: string; userId: string; active: boolean; autoStart?: boolean }) {
+  const [on, setOn] = useState(autoStart);
   const [status, setStatus] = useState<string | null>(null);
   const watch = useRef<number | null>(null);
   const lastSent = useRef(0);

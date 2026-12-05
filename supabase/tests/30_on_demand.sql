@@ -56,7 +56,7 @@ select t.login('b0000000-0000-0000-0000-000000000001');
 select t.eq((select count(*) from public.ride_otps), 0::bigint, 'provider cannot read OTPs');
 select t.eq(public.verify_pickup((select trip from otp1), (select start_otp from otp1)), true, 'pickup verified');
 select t.eq(public.complete_trip((select trip from otp1), (select end_otp from otp1), true), true, 'trip completed');
-select public.complete_ride((select ride_id from r1));
+select t.eq((select status::text from public.rides where id = (select ride_id from r1)), 'completed', 'instant ride closes itself when its passenger is dropped off');
 select t.logout();
 select t.eq((select count(*) from public.commissions where ride_id = (select ride_id from r1) and status = 'outstanding'), 1::bigint, 'commission recorded');
 

@@ -55,7 +55,7 @@ export default async function ActiveRide() {
               <RpcButton fn="start_ride" args={{ p_ride_id: ride.id }} label="Start ride" size="lg" confirm="Start this ride now?" />
             </CardContent></Card>
           ) : (
-            <GpsSharer rideId={ride.id} userId={s.userId} active={inProgress} />
+            <GpsSharer rideId={ride.id} userId={s.userId} active={inProgress} autoStart={Boolean(ride.is_instant)} />
           )}
           <Card>
             <CardHeader><CardTitle>Passengers</CardTitle></CardHeader>

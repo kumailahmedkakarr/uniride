@@ -11,6 +11,7 @@
     "test": "vitest run",
     "db:test": "bash scripts/db-test.sh",
     "db:push": "supabase db push",
+    "e2e": "node tests/e2e/06-ride-now.cjs",
     "db:types": "supabase gen types typescript --linked > src/lib/database.types.ts"
   },
   "dependencies": {

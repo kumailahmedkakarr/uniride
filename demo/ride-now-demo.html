@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URS Ride Now — clickable demo</title>
+<style>
+  :root{--g:#15803d;--g2:#dcfce7;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--amber:#b45309;--red:#dc2626}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+  header{padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line)}
+  header h1{font-size:17px;display:flex;gap:8px;align-items:center}
+  .logo{width:28px;height:28px;border-radius:8px;background:var(--g);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800}
+  .tag{font-size:11px;background:#fef3c7;color:var(--amber);padding:3px 8px;border-radius:99px;font-weight:600}
+  .ctrl{display:flex;gap:8px;align-items:center}
+  .wrap{display:flex;gap:22px;justify-content:center;padding:18px;flex-wrap:wrap}
+  .phone{width:340px;background:#fff;border-radius:30px;border:9px solid #0f172a;overflow:hidden;box-shadow:0 18px 40px #0f172a22;display:flex;flex-direction:column;height:690px}
+  .bar{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+  .bar b{font-size:14px}.role{font-size:11px;padding:3px 8px;border-radius:99px;font-weight:700}
+  .rp{background:#dbeafe;color:#1d4ed8}.rr{background:var(--g2);color:var(--g)}
+  .map{height:250px;flex:none;position:relative;background:#eef2e6}
+  .map svg{width:100%;height:100%;display:block}
+  .body{padding:14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:12px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+  .mut{color:var(--mut);font-size:12px}
+  .big{font-size:26px;font-weight:800}
+  button{font:inherit;border:0;border-radius:12px;padding:12px;font-weight:700;cursor:pointer;width:100%}
+  .pri{background:var(--g);color:#fff}.pri:disabled{background:#94a3b8;cursor:not-allowed}
+  .sec{background:#f1f5f9;color:var(--ink)}.dan{background:#fee2e2;color:var(--red)}
+  .sm{padding:7px 10px;width:auto;font-size:12px;border-radius:9px}
+  .seg{display:flex;background:#f1f5f9;border-radius:12px;padding:3px}
+  .seg button{background:transparent;padding:8px;font-size:13px}
+  .seg button.on{background:#fff;box-shadow:0 1px 3px #0002}
+  .loc{display:flex;gap:10px;align-items:center;font-size:13px;padding:6px 0}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .codes{display:flex;gap:8px}.code{flex:1;text-align:center;background:var(--g2);border-radius:12px;padding:8px}
+  .code b{font-size:24px;letter-spacing:4px;display:block}
+  .pulse{width:64px;height:64px;border-radius:50%;background:var(--g);margin:6px auto;animation:p 1.4s infinite}
+  @keyframes p{0%{box-shadow:0 0 0 0 #15803d88}100%{box-shadow:0 0 0 26px #15803d00}}
+  .alert{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:12px;padding:10px;font-size:13px}
+  .warn{background:#fffbeb;border-color:#fde68a;color:var(--amber)}
+  input.otp{font:inherit;font-size:22px;letter-spacing:8px;text-align:center;width:100%;padding:10px;border:2px solid var(--line);border-radius:12px}
+  .switch{width:54px;height:30px;border-radius:99px;background:#cbd5e1;position:relative;cursor:pointer;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on{background:var(--g)}.switch.on::after{left:27px}
+  .stars{display:flex;gap:6px;justify-content:center;font-size:30px;cursor:pointer;color:#cbd5e1}.stars .on{color:#f59e0b}
+  .log{max-width:720px;margin:0 auto 24px;padding:0 18px}
+  .log ol{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 30px;font-size:12.5px;line-height:1.7;max-height:190px;overflow:auto}
+  .log code{background:#f1f5f9;padding:1px 5px;border-radius:5px;font-size:11.5px}
+  .hint{font-size:12px;text-align:center;color:var(--mut);padding:0 18px 6px}
+  .hide{display:none!important}
+  @media (max-width:760px){.phone{width:100%;max-width:380px}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="logo">URS</span> Ride Now <span class="tag">DEMO · simulated data, no real GPS or payment</span></h1>
+  <div class="ctrl"><button class="sec sm" id="reset">↺ Restart demo</button></div>
+</header>
+<p class="hint" style="padding-top:10px">Left phone = passenger, right phone = rider. Follow the <b>green</b> buttons — the hint below each step tells you which phone is next.</p>
+<p class="hint" id="next" style="font-weight:700;color:var(--g)"></p>
+
+<div class="wrap">
+  <!-- PASSENGER -->
+  <div class="phone">
+    <div class="bar"><b>Ayesha (student)</b><span class="role rp">Passenger</span></div>
+    <div class="map" id="pmap"></div>
+    <div class="body" id="pbody"></div>
+  </div>
+  <!-- RIDER -->
+  <div class="phone">
+    <div class="bar"><b>Bilal (staff, Honda CD-70)</b><span class="role rr">Rider</span></div>
+    <div class="map" id="rmap"></div>
+    <div class="body" id="rbody"></div>
+  </div>
+</div>
+
+<div class="log"><h3 style="font-size:13px;margin-bottom:6px">What the real app does at each step (server functions)</h3><ol id="log"></ol></div>
+
+<template id="mapTpl">
+<svg viewBox="0 0 340 250" xmlns="http://www.w3.org/2000/svg">
+  <rect width="340" height="250" fill="#eef2e6"/>
+  <path d="M0 40 L340 70" stroke="#fff" stroke-width="9"/>
+  <path d="M60 0 L90 250" stroke="#fff" stroke-width="7"/>
+  <path d="M0 190 L340 160" stroke="#fff" stroke-width="7"/>
+  <path d="M250 0 L230 250" stroke="#fff" stroke-width="6"/>
+  <rect x="120" y="95" width="70" height="40" rx="6" fill="#d9e8d0"/>
+  <path d="M15 225 Q60 200 80 150 Q95 110 140 100" class="appr" fill="none" stroke="#94a3b8" stroke-width="4" stroke-dasharray="6 6"/>
+  <path d="M140 100 Q200 85 230 60 Q260 35 315 28" class="trip" fill="none" stroke="#15803d" stroke-width="5" opacity=".35"/>
+  <g><circle cx="140" cy="100" r="9" fill="#1d4ed8"/><text x="150" y="122" font-size="10" fill="#1e293b" font-weight="700">City Campus (pickup)</text></g>
+  <g><rect x="306" y="19" width="18" height="18" rx="3" fill="#15803d"/><text x="232" y="14" font-size="10" fill="#1e293b" font-weight="700">Takatu Campus</text></g>
+  <g class="car"><circle r="11" fill="#0f172a"/><text y="4" text-anchor="middle" font-size="12">🏍</text></g>
+  <text x="8" y="244" font-size="9" fill="#64748b">Illustrative map · demo only</text>
+</svg>
+</template>
+
+<script>
+const KM=16, PRICE=280, COMM=10;
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+function quote(cat,seats){const mil=cat==='bike'?40:12;const total=r2(KM/mil*PRICE);const per=r2(total/(seats+1));return{mil,total,per,comm:r2(per*COMM/100),pay:r2(per*seats)};}
+const $=id=>document.getElementById(id);
+let S;
+function init(){S={p:'idle',r:'offline',cat:'bike',seats:1,pin:'4821',dropPin:'7306',left:300,stars:0,carAt:null,timer:null,anim:null};$('log').innerHTML='';
+ ['pmap','rmap'].forEach(id=>{$(id).innerHTML=$('mapTpl').innerHTML;});placeCar('appr',0);render();}
+function log(t){const li=document.createElement('li');li.innerHTML=t;$('log').appendChild(li);li.scrollIntoView({block:'nearest'});}
+function placeCar(cls,f){document.querySelectorAll('.map svg').forEach(svg=>{const p=svg.querySelector('.'+cls);const L=p.getTotalLength();const pt=p.getPointAtLength(L*f);svg.querySelector('.car').setAttribute('transform',`translate(${pt.x},${pt.y})`);
+ svg.querySelector('.car').style.display=(S.r==='offline'&&S.p!=='done')?'none':'';svg.querySelector('.trip').setAttribute('opacity',cls==='trip'?'1':'.35');});}
+function drive(cls,ms,done){cancelAnimationFrame(S.anim);const t0=performance.now();const step=t=>{const f=Math.min(1,(t-t0)/ms);placeCar(cls,f);if(f<1)S.anim=requestAnimationFrame(step);else done&&done();};S.anim=requestAnimationFrame(step);}
+function next(t){$('next').textContent=t?'👉 '+t:'';}
+
+function render(){const q=quote(S.cat,S.seats);const P=$('pbody'),R=$('rbody');
+ // ---------- passenger ----------
+ if(S.p==='idle'){P.innerHTML=`
+  <div class="card"><div class="loc"><span class="dot" style="background:#1d4ed8"></span><div><b>BUITEMS City Campus</b><div class="mut">Pickup · your current location</div></div></div>
+  <div class="loc"><span class="dot" style="background:#15803d;border-radius:2px"></span><div><b>BUITEMS Takatu Campus</b><div class="mut">Drop-off · ${KM} km by road</div></div></div></div>
+  <div class="seg"><button data-cat="bike" class="${S.cat==='bike'?'on':''}">🏍 Bike</button><button data-cat="car" class="${S.cat==='car'?'on':''}">🚗 Car</button></div>
+  <div class="card"><div class="row"><span class="mut">Petrol share (server quote)</span><span class="mut">${S.r==='offline'?'0':'1'} rider nearby</span></div>
+   <div class="big">Rs ${q.pay}</div><div class="mut">${KM} km ÷ ${q.mil} km/L × Rs ${PRICE}/L = Rs ${q.total}, split between rider and ${S.seats} passenger · no taxi fare, never above this quote</div></div>
+  <div class="seg"><button data-pay="cash" class="on">💵 Cash</button><button class="" disabled title="Real app uses a payment gateway">💳 Online</button></div>
+  <button class="pri" id="req" ${S.r==='offline'?'disabled':''}>Request ride</button>
+  ${S.r==='offline'?'<div class="alert warn">No riders online nearby yet. Turn the rider on (right phone) first.</div>':''}`;
+  P.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;render();});
+  const rq=$('req'); if(rq) rq.onclick=()=>{S.p='searching';S.r=S.r==='online'?'incoming':S.r;S.left=300;log('Passenger: <code>quote_instant_ride</code> → <code>request_instant_ride</code>. Nearby online riders get a notification + realtime update.');
+   S.timer=setInterval(()=>{S.left--;if(S.p==='searching'){const e=$('cd');if(e)e.textContent=fmt(S.left);}if(S.left<=0){clearInterval(S.timer);S.p='idle';S.r='online';log('Request expired after 5 minutes (<code>expire_instant_requests</code>).');render();}},1000);render();};
+ }
+ if(S.p==='searching'){P.innerHTML=`<div class="card" style="text-align:center"><div class="pulse"></div><b>Finding a rider near you…</b><div class="mut">Expires in <span id="cd">${fmt(S.left)}</span></div></div>
+  <div class="card"><div class="row"><span>City Campus → Takatu</span><b>Rs ${q.pay}</b></div><div class="mut">${S.cat==='bike'?'Bike':'Car'} · cash</div></div>
+  <button class="dan" id="pc">Cancel request</button>`;
+  $('pc').onclick=()=>{clearInterval(S.timer);S.p='idle';S.r='online';log('Passenger: <code>cancel_instant_request</code>.');render();};}
+ if(['onway','arrived','intrip'].includes(S.p)){P.innerHTML=`
+  <div class="alert">${S.p==='onway'?'🏍 <b>Bilal is on the way</b> · ~4 min':S.p==='arrived'?'📍 <b>Your rider has arrived.</b> Tell him your pickup code.':'🛣 <b>Trip in progress.</b> Live location shared with your emergency contacts.'}</div>
+  <div class="card row"><div><b>Bilal A.</b> ★ 4.9<div class="mut">Honda CD-70 · QTA-•••7 · verified staff</div></div><button class="sec sm">📞 Call</button></div>
+  <div class="codes"><div class="code"><span class="mut">Pickup code</span><b>${S.p==='intrip'?'✓':S.pin}</b></div><div class="code"><span class="mut">Drop-off code</span><b>${S.dropPin}</b></div></div>
+  <div class="row"><button class="dan sm">🆘 SOS</button>${S.p!=='intrip'?'<button class="sec sm" id="pcx">Cancel trip</button>':''}</div>`;
+  const c=$('pcx'); if(c) c.onclick=()=>{cancelAnimationFrame(S.anim);S.p='idle';S.r='online';log('Passenger: <code>cancel_instant_trip</code> before pickup — rider is free again.');placeCar('appr',0);render();};}
+ if(S.p==='done'){P.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:40px">✅</div><b>You've arrived at Takatu Campus</b><div class="big" style="margin-top:6px">Rs ${q.pay}</div><div class="mut">Paid in cash to rider</div></div>
+  <div class="card" style="text-align:center"><b>Rate Bilal</b><div class="stars" id="st">${[1,2,3,4,5].map(i=>`<span data-s="${i}" class="${i<=S.stars?'on':''}">★</span>`).join('')}</div>${S.stars?'<div class="mut">Thanks! Rating saved.</div>':''}</div>
+  <button class="sec" id="again">Book another ride</button>`;
+  $('st').querySelectorAll('span').forEach(s=>s.onclick=()=>{if(!S.stars)log('Passenger: <code>submit_rating</code>.');S.stars=+s.dataset.s;render();});
+  $('again').onclick=init;}
+
+ // ---------- rider ----------
+ const tog=on=>`<div class="card row"><div><b>${on?'You are online':'You are offline'}</b><div class="mut">${on?'Sharing location every 20 s':'Go online to get Ride Now requests'}</div></div><div class="switch ${on?'on':''}" id="sw"></div></div>`;
+ if(S.r==='offline'){R.innerHTML=tog(false)+`<div class="card"><div class="mut">Vehicle</div><b>Honda CD-70 (approved)</b></div><div class="card"><div class="mut">Commission due</div><b>Rs 0</b></div>`;}
+ if(S.r==='online'){R.innerHTML=tog(true)+`<div class="card" style="text-align:center"><div class="pulse" style="width:40px;height:40px"></div><b>Waiting for requests…</b><div class="mut">Within 5 km</div></div>`;}
+ if(S.r==='incoming'){R.innerHTML=tog(true)+`<div class="card" style="border:2px solid var(--g)"><div class="row"><b>New request · 1.2 km away</b><span class="role rr">${S.cat}</span></div>
+  <div class="loc"><span class="dot" style="background:#1d4ed8"></span>City Campus</div><div class="loc"><span class="dot" style="background:#15803d;border-radius:2px"></span>Takatu Campus · ${KM} km</div>
+  <div class="row"><span class="mut">You receive (after ${COMM}% commission)</span><b>Rs ${r2(q.pay-q.comm*S.seats)}</b></div></div>
+  <button class="pri" id="acc">Accept</button>`;
+  $('acc').onclick=()=>{clearInterval(S.timer);S.p='onway';S.r='onway';log('Rider: <code>accept_instant_request</code> — row locked, first accept wins. Creates ride + booking + OTP codes, starts live GPS.');render();
+   drive('appr',5000,()=>{S.p='arrived';S.r='arrived';log('Rider reached pickup (real app: live <code>ride_locations</code> from the phone GPS).');render();});};}
+ if(S.r==='onway'){R.innerHTML=`<div class="alert">Heading to pickup · Ayesha · City Campus</div><button class="sec">🧭 Navigate (Google Maps)</button><div class="mut" style="text-align:center">Driving…</div>`;}
+ if(S.r==='arrived'){R.innerHTML=`<div class="alert">📍 At pickup. Ask the passenger for the <b>4-digit pickup code</b>.</div>
+  <input class="otp" id="otp" maxlength="4" inputmode="numeric" placeholder="••••"><div class="mut">Demo: the code is on the passenger's phone (${S.pin}).</div>
+  <button class="pri" id="vp">Verify & start trip</button><button class="sec sm" style="align-self:center">Mark no-show</button><div id="err" class="mut" style="color:var(--red)"></div>`;
+  $('vp').onclick=()=>{if($('otp').value!==S.pin){$('err').textContent='Wrong code — try again.';return;}S.p='intrip';S.r='intrip';log('Rider: <code>verify_pickup</code> with the passenger\'s code → trip in progress.');render();
+   drive('trip',6500,()=>{S.r='drop';log('Arrived at Takatu Campus.');render();});};}
+ if(S.r==='intrip'){R.innerHTML=`<div class="alert">🛣 Trip in progress → Takatu Campus</div><button class="dan sm" style="align-self:flex-start">🆘 SOS</button>`;}
+ if(S.r==='drop'){R.innerHTML=`<div class="alert">🏁 At drop-off. Enter the drop-off code and confirm cash.</div>
+  <input class="otp" id="otp2" maxlength="4" inputmode="numeric" placeholder="••••"><div class="mut">Demo code: ${S.dropPin}</div>
+  <label class="row" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="cash"> I received Rs ${q.pay} in cash</label>
+  <button class="pri" id="fin">Complete trip</button><div id="err2" class="mut" style="color:var(--red)"></div>`;
+  $('fin').onclick=()=>{if($('otp2').value!==S.dropPin){$('err2').textContent='Wrong drop-off code.';return;}if(!$('cash').checked){$('err2').textContent='Confirm the cash first.';return;}
+   S.p='done';S.r='done';log(`Rider: <code>complete_trip</code> — server records Rs ${q.pay} cash and Rs ${r2(q.comm*S.seats)} commission due (${COMM}%).`);render();};}
+ if(S.r==='done'){R.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:36px">🎉</div><b>Trip complete</b></div>
+  <div class="card"><div class="row"><span>Cash collected</span><b>Rs ${q.pay}</b></div><div class="row"><span>Platform commission (${COMM}%)</span><b>− Rs ${r2(q.comm*S.seats)}</b></div><hr style="border:0;border-top:1px solid var(--line);margin:6px 0"><div class="row"><span>Your share</span><b>Rs ${r2(q.pay-q.comm*S.seats)}</b></div></div>
+  <div class="alert warn">Commission due in 7 days — pay from Wallet or online.</div>`;}
+ const sw=$('sw'); if(sw) sw.onclick=()=>{if(S.r==='offline'){S.r=S.p==='searching'?'incoming':'online';log('Rider: <code>set_driver_online</code> with real phone GPS; location updated every 20 s.');}else{S.r='offline';log('Rider: <code>set_driver_offline</code>.');}render();};
+ document.querySelectorAll('.map .car').forEach(c=>c.style.display=(S.r==='offline')?'none':'');
+ next({idle:S.r==='offline'?'Right phone: tap the switch to go online':'Left phone: tap “Request ride”',searching:S.r==='offline'?'Right phone: go online':'Right phone: tap “Accept”',onway:'Rider is driving to pickup…',arrived:`Right phone: type the pickup code ${S.pin}`,intrip:S.r==='drop'?`Right phone: enter ${S.dropPin}, tick cash, Complete`:'Trip in progress…',done:S.stars?'Demo complete — tap “Book another ride” or Restart':'Left phone: rate the rider'}[S.p]);
+}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+$('reset').onclick=()=>{clearInterval(S.timer);cancelAnimationFrame(S.anim);init();};
+init();
+</script>
+</body>
+</html>

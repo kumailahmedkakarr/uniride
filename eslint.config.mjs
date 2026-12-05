@@ -22,7 +22,7 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
-      "mobile/**",
+      "mobile/**", "tests/e2e/**",
     ],
   },
 ];

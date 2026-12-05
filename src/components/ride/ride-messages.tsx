@@ -23,7 +23,8 @@ export function RideMessages({ rideId, me, other, otherName }: { rideId: string;
     const ch = sb.channel(`msg-${rideId}-${other}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "ride_messages", filter: `ride_id=eq.${rideId}` }, load).subscribe();
     return () => { sb.removeChannel(ch); };
   }, [rideId, other]);
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [msgs.length]);
+  // Braces matter: newer browsers return a Promise from scrollIntoView, which React would treat as a cleanup.
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [msgs.length]);
   return (
     <div className="rounded-xl border border-slate-200">
       <div className="max-h-64 space-y-2 overflow-y-auto p-3">
