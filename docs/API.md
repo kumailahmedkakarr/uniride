@@ -55,7 +55,7 @@ messages, notifications `read_at`, vehicle drafts and documents).
 | Endpoint | Auth | Description |
 |---|---|---|
 | `POST /api/payments/webhook/{sandbox\|jazzcash\|easypaisa}` | Gateway signature | Verifies the signature, then calls `confirm_gateway_payment` / `fail_gateway_payment` with the service role. Idempotent; returns 400 on bad signature. |
-| `GET /api/cron/maintenance` | `Authorization: Bearer $CRON_SECRET` | Runs `run_maintenance()` (request expiry, commission reminders and suspension, GPS retention, commute notifications). Scheduled hourly in `vercel.json`. |
+| `GET /api/cron/maintenance` | `Authorization: Bearer $CRON_SECRET` | Runs `run_maintenance()` (request expiry, commission reminders and suspension, GPS retention, commute notifications). Scheduled daily (03:00 UTC) in `vercel.json` — the Vercel Hobby limit; on Pro, change it to hourly (`0 * * * *`) for timelier reminders. |
 | `POST /api/route` | Signed-in user | `{ points: [{lat,lng}, …] }` → `{ distanceKm, durationMin, source, geometry }` via Mapbox, or `distanceKm: null, source: "estimated"`. |
 | `GET /api/route?q=` | Signed-in user | Place search (Mapbox geocoding when configured). |
 | `GET /admin/reports/export?days=` | Admin | CSV export (campus-scoped). |

@@ -45,7 +45,7 @@ breaks duplicate detection.
 ## 4. Vercel
 1. Import the repository; framework preset **Next.js**.
 2. Add the environment variables for Production (and Preview with a separate Supabase project).
-3. Deploy. `vercel.json` schedules `/api/cron/maintenance` hourly; Vercel sends
+3. Deploy. `vercel.json` schedules `/api/cron/maintenance` daily (Vercel Hobby allows only daily cron jobs; on Pro switch it to hourly, `0 * * * *`); Vercel sends
    `Authorization: Bearer $CRON_SECRET` automatically when `CRON_SECRET` is set.
    (Hobby plans allow only daily cron jobs — use a Pro plan or an external scheduler
    calling the endpoint with the bearer token.)

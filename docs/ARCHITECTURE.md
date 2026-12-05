@@ -150,7 +150,7 @@ and starts it so the passenger can track the rider to the pickup. Requests expir
 `instant.request_timeout_minutes`; either side can cancel before pickup.
 
 ### Commission enforcement
-`run_maintenance` (hourly cron) sends reminders before due date, then after the
+`run_maintenance` (daily cron on Vercel Hobby, hourly on Pro) sends reminders before due date, then after the
 grace period suspends ride publishing (`provider_status = suspended_dues`) only
 for **undisputed** overdue amounts. Settlement (wallet, gateway, or admin-recorded
 offline payment) triggers `_refresh_provider_status`, which reactivates the

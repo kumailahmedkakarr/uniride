@@ -100,3 +100,15 @@ select t.expect_error($$select public.admin_instant_stats()$$, 'Not authorised')
 select t.expect_error($$select public.expire_instant_requests()$$, 'permission denied');
 select t.logout();
 \echo on-demand: quotes, matching, atomic accept, OTP trip, cancel, expiry ok
+
+-- A timed-out request does not block a new one, even before maintenance runs.
+select t.login('d0000000-0000-0000-0000-000000000001');
+create temp table ir9 as select public.request_instant_ride('Gate', 30.1940, 66.9890, 'Takatu', 30.2715, 66.9390, 1, null, 'cash') as id;
+select t.logout();
+update public.instant_requests set expires_at = now() - interval '1 minute' where id = (select id from ir9);
+select t.login('d0000000-0000-0000-0000-000000000001');
+create temp table ir10 as select public.request_instant_ride('Gate', 30.1940, 66.9890, 'Takatu', 30.2715, 66.9390, 1, null, 'cash') as id;
+select t.logout();
+select t.eq((select status::text from public.instant_requests where id = (select id from ir9)), 'expired', 'stale request expired lazily on new request');
+select t.eq((select status::text from public.instant_requests where id = (select id from ir10)), 'searching', 'new request is searching');
+do $$ begin raise notice 'lazy expiry ok'; end $$;
