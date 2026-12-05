@@ -15,9 +15,10 @@ there is no commercial fare, no surge and no per-minute pricing.
 | Notifications | In-app (realtime), SMS (pluggable), FCM push (optional) |
 | Hosting | Vercel (app + cron), Supabase (managed Postgres) |
 
-A React Native / Expo client is **deferred**: the web app is responsive and
-mobile-first (bottom navigation on phones). Every business rule lives in
-Postgres, so a native client can reuse the same RPC API with no duplicated logic.
+Clients: the Next.js web app is also an installable **PWA** (PC and phones, offline
+fallback page, install prompt), and `mobile/` contains an **Expo / React Native**
+app for Android and iOS. Every business rule lives in Postgres, so all clients call
+the same RPC API with no duplicated logic.
 
 ## 2. Guiding principle: the database is the authority
 
@@ -138,6 +139,16 @@ receipt for admin verification) → admin review → approved. Licence must be v
 * Cash: completion records the contribution and a **commission liability**.
   Digital: payment via gateway; commission deducted when credited to the wallet.
 
+### On-demand ("Ride now")
+`request_instant_ride` validates the passenger and stores a server quote (category
+mileage, bounded distance). Online providers (`driver_availability`, location
+refreshed every ~20 s, stale after `instant.location_stale_minutes`) within
+`instant.search_radius_km` are notified and see it via `get_nearby_instant_requests`.
+`accept_instant_request` locks the request row so exactly one provider wins, recomputes
+with that vehicle's mileage (capped at the quote), creates an ordinary ride + trip + OTPs
+and starts it so the passenger can track the rider to the pickup. Requests expire after
+`instant.request_timeout_minutes`; either side can cancel before pickup.
+
 ### Commission enforcement
 `run_maintenance` (hourly cron) sends reminders before due date, then after the
 grace period suspends ride publishing (`provider_status = suspended_dues`) only
@@ -156,4 +167,6 @@ account automatically.
 | 5 | Payments: provider abstraction, sandbox, JazzCash, webhooks, refunds, ledger | ✅ Sandbox + JazzCash adapter; Easypaisa interface only |
 | 6 | Live GPS, messaging, SOS, ratings, complaints, blocking, notifications | ✅ Done (SMS/FCM need credentials) |
 | 7 | Tests, docs, deployment | ✅ SQL e2e + unit tests, docs |
-| Later | React Native/Expo client, Urdu translations, Easypaisa live integration | ⏳ Planned |
+| 8 | On-demand "Ride now": driver availability, radius matching, first-accept-wins, en-route tracking | ✅ Done, DB tests |
+| 9 | PWA (PC + mobile install) and Expo Android/iOS app | ✅ Done (store builds need developer accounts) |
+| Later | Urdu translations, Easypaisa live integration, native push | ⏳ Planned |

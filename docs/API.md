@@ -29,6 +29,17 @@ messages, notifications `read_at`, vehicle drafts and documents).
 | `raise_sos(p_ride_id, p_lat, p_lng, p_message)` | SOS (use the `raiseSos` server action to also SMS contacts) |
 | `get_my_bookings()`, `provider_dashboard_stats()`, `popular_destinations(p_campus_id, p_limit)`, `commute_suggestions(p_days_ahead)` | Read models |
 
+## On-demand functions
+| Function | Purpose |
+|---|---|
+| `quote_instant_ride(p_seats, p_category, olat, olng, dlat, dlng, p_distance_km)` | Quote + number of riders online nearby |
+| `request_instant_ride(...)` / `cancel_instant_request(p_request_id)` | Passenger request (one searching request at a time) |
+| `set_driver_online(p_vehicle_id, p_lat, p_lng)`, `update_driver_location(p_lat, p_lng)`, `set_driver_offline()` | Provider availability |
+| `get_nearby_instant_requests()` | Requests within the radius matching the provider's vehicle |
+| `accept_instant_request(p_request_id)` | Atomic first-accept; returns the new ride id |
+| `cancel_instant_trip(p_ride_id, p_reason)` | Either party, before pickup |
+| `admin_instant_stats(p_campus_id)` | Riders online, searching, matched/unmatched |
+
 ## Admin functions (campus-scoped unless noted)
 `admin_review_identity`, `admin_review_licence`, `admin_set_account_status`,
 `admin_set_provider_status`, `admin_grant_role`/`admin_revoke_role` (super admin),

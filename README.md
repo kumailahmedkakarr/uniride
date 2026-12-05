@@ -33,8 +33,19 @@ fuel Rs 140, passenger contributes **Rs 70**, URS commission **Rs 7**, rider rec
   dues, wallets, reports/CSV, broadcasts, settings, campuses, routes, roles, audit log.
 * **Recurring commutes** — matching rides suggested and notified, never auto-booked.
 
-Dashboards: `/admin` (21 sections), `/rider` (17), `/passenger` (14). Mobile-first UI
+Dashboards: `/admin` (21 sections), `/rider` (18), `/passenger` (15). Mobile-first UI
 with bottom navigation on phones.
+
+* **Ride now (on-demand)** — a passenger requests an immediate ride; online riders
+  within the configured radius see it live; the first to accept gets it (atomic, no
+  double assignment). Same petrol cost-sharing, never above the quoted amount.
+
+## Apps for every device
+| Platform | How |
+|---|---|
+| PC (Windows/macOS/Linux) | Installable **PWA** — open the site in Chrome/Edge → *Install URS* |
+| Android / iPhone (browser) | Same PWA — *Install* (Android) or *Share → Add to Home Screen* (iPhone) |
+| Android / iOS native | **Expo app** in [`mobile/`](mobile/README.md) — maps, GPS, realtime, built with EAS |
 
 ## Quick start
 ```bash
@@ -77,5 +88,6 @@ Then register an account and promote it to super admin (see `docs/DEPLOYMENT.md`
 
 ## Known limitations
 * Seeded campus coordinates are approximate — confirm them in Admin → Campuses.
-* Native mobile app (React Native/Expo) is planned; the web app is mobile-first.
+* The native app covers riding and driving; registration, documents, vehicle registration and wallet open the web dashboard.
+* Push notifications to closed apps need FCM/APNs credentials (in-app realtime alerts work without them).
 * Urdu is listed as a language setting, but the interface is English-only for now.
