@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# University Ride Sharing (URS)
 
-## Getting Started
+Petrol-cost sharing for verified university students and staff. Pilot: **BUITEMS
+City and Takatu campuses, Quetta**. Ride providers offer seats on trips they are
+already making; passengers contribute a fair share of the petrol cost, computed
+transparently by the server:
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Fuel cost  = Distance ÷ Mileage × Petrol price
+Per seat   = Fuel cost ÷ (offered seats + driver)
+Commission = Per seat × 10%      (configurable)
+```
+Example: 20 km on a 40 km/L bike at Rs 280/L, driver + 1 passenger →
+fuel Rs 140, passenger contributes **Rs 70**, URS commission **Rs 7**, rider receives **Rs 63**.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features
+* **One account, multiple roles** — passenger, ride provider, campus admin, super admin.
+* **Identity verification** — CNIC + CMS/employee ID with keyed-HMAC duplicate
+  detection, AES-256-GCM encryption at rest, masked display, private document storage,
+  admin review queue with duplicate flags.
+* **Vehicles** — unique plates, documents, one-time registration fee (bike Rs 300;
+  car configurable) with fee snapshots, admin approval.
+* **Rides** — publish with stops, route-aware search (exact / intermediate stop
+  matches), atomic booking with no overbooking or duplicates, partial-segment
+  contributions, start/end OTPs, live GPS tracking, in-ride chat, no-show handling.
+* **Money** — immutable double-entry ledger, wallets, cash commission liabilities
+  and digital deduction, reminders → grace period → suspension → automatic
+  reactivation, disputes (never suspends on disputed amounts), payouts, refunds.
+* **Payments** — provider abstraction with a clearly-labelled sandbox, JazzCash
+  adapter and Easypaisa interface; signed, idempotent webhooks. Payments are never simulated as real.
+* **Safety** — SOS with emergency contacts, ratings, complaints, blocking, GPS retention limits.
+* **Admin control center** — 21 sections incl. verification, vehicles, payments,
+  dues, wallets, reports/CSV, broadcasts, settings, campuses, routes, roles, audit log.
+* **Recurring commutes** — matching rides suggested and notified, never auto-booked.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Dashboards: `/admin` (21 sections), `/rider` (17), `/passenger` (14). Mobile-first UI
+with bottom navigation on phones.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Quick start
+```bash
+pnpm install
+cp .env.example .env.local        # fill in Supabase + identity keys (see comments)
+supabase link --project-ref <ref> && supabase db push
+pnpm dev
+```
+Then register an account and promote it to super admin (see `docs/DEPLOYMENT.md`).
 
-## Learn More
+## Scripts
+| Command | What it does |
+|---|---|
+| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Unit tests (vitest): fuel engine, masking, upload safety, crypto, webhook signatures |
+| `pnpm db:test` | SQL end-to-end tests against a temporary local Postgres (identity, duplicates, fuel engine, booking concurrency, OTPs, commission enforcement, payments, storage policies, privilege boundaries) |
+| `pnpm db:push` | Apply migrations to the linked Supabase project |
+| `pnpm db:types` | Generate TypeScript types from the linked project |
 
-To learn more about Next.js, take a look at the following resources:
+## Credentials needed for full functionality
+| Integration | Status without credentials |
+|---|---|
+| Supabase (`NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_SERVICE_ROLE_KEY`) | **Required** |
+| Identity keys (`IDENTITY_HMAC_KEY`, `IDENTITY_ENCRYPTION_KEY`) | **Required** |
+| `CRON_SECRET` | Required in production for reminders/suspensions/expiry |
+| `PAYMENT_SANDBOX_SECRET` | Test payments unavailable (cash and receipts still work) |
+| JazzCash (`JAZZCASH_*`) | Live mode unavailable; keep `payments.mode = sandbox` |
+| Easypaisa | Interface only — implement from the merchant guide |
+| `MAPBOX_ACCESS_TOKEN` | Distances estimated and labelled; map pins/presets still work |
+| SMS (`SMS_*`) | SOS alerts reach admins in-app; users are told contacts were not texted |
+| `FCM_SERVICE_ACCOUNT_JSON` | In-app realtime notifications only |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentation
+* [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architecture, ER diagram, flows, phase status
+* [`docs/SECURITY.md`](docs/SECURITY.md) — secrets, identity protection, RLS, storage, money safety
+* [`docs/API.md`](docs/API.md) — RPC catalogue, webhooks, cron, realtime
+* [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Supabase + Vercel setup and go-live checklists
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Known limitations
+* Seeded campus coordinates are approximate — confirm them in Admin → Campuses.
+* Native mobile app (React Native/Expo) is planned; the web app is mobile-first.
+* Urdu is listed as a language setting, but the interface is English-only for now.
