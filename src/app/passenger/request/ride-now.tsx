@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, Banknote, Bike, Building2, Car, ChevronDown, ChevronRight, Crosshair, Loader2, MapPin, MessageSquare, Minus, Plus, Search, Smartphone, Star, X,
+  ArrowLeft, Banknote, Bike, Building2, Car, ChevronDown, Crosshair, Loader2, MapPin, MessageSquare, Minus, Plus, Search, Smartphone, Star, X,
 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { errorMessage, pkr } from "@/lib/format";
@@ -54,7 +54,7 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
   const [pickup, setPickup] = useState<NamedPlace | null>(null);
   const [dest, setDest] = useState<NamedPlace | null>(initialDest ?? null);
   const [picking, setPicking] = useState<Picking>(null);
-  const [gps, setGps] = useState<"locating" | "ok" | "denied" | "unavailable">("locating");
+  const [gps, setGps] = useState<"idle" | "locating" | "ok" | "denied" | "unavailable">("idle");
   const [cat, setCat] = useState<Cat>("bike");
   const [seats, setSeats] = useState(1);
   const [method, setMethod] = useState(methods[0] ?? "cash");
@@ -68,7 +68,7 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  // Pickup defaults to the phone's real GPS position (never a guessed one).
+  // Live location is fetched only when the user explicitly requests it.
   const locate = () => {
     if (!navigator.geolocation) return setGps("unavailable");
     setGps("locating");
@@ -78,7 +78,6 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
     );
   };
-  useEffect(() => { if (!initial) locate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Server quotes for both vehicle types (road distance + 30 KM enforcement via authenticated proxy).
   useEffect(() => {
@@ -225,28 +224,47 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
           ) : !dest || !pickup ? (
             <div className="overflow-y-auto p-5 pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">Where to?</h1>
+                <h1 className="text-2xl font-bold tracking-tight">Distance to distance</h1>
                 <span className="rounded-md bg-[#0B1F46] px-2 py-0.5 text-[11px] font-semibold text-[#E5AA24]">
                   Quetta · Max 30 KM
                 </span>
               </div>
-              <TripFields pickup={pickup} dest={dest} gps={gps} onPickup={() => setPicking({ target: "pickup", onMap: false })} onDest={() => setPicking({ target: "dest", onMap: false })} />
-              {gps === "denied" && !pickup && <p className="mt-2 text-xs text-amber-700">Location permission is off. Choose your pickup from the list or the map, or allow location in your browser settings.</p>}
-              <ul className="mt-4 divide-y divide-slate-100">
-                {presets.slice(0, 6).map((p, i) => {
-                  const Icon = placeIcon(p);
-                  return (
-                    <li key={`${p.name}-${i}`}>
-                      <button onClick={() => (!pickup ? setPickup(p) : setDest(p))} className="flex w-full items-center gap-3 py-3 text-left">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100"><Icon className="size-5 text-slate-700" /></span>
-                        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name.replace(/^[^:]+:\s*/, "")}</span>
-                          <span className="block truncate text-xs text-slate-500">{p.name.includes(":") ? p.name.split(":")[0] : pickup ? (haversineKm(pickup, p) < 0.35 ? "You are here" : `${haversineKm(pickup, p).toFixed(1)} km away`) : "Popular Quetta place"}</span></span>
-                        <ChevronRight className="size-4 text-slate-300" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <p className="mt-1 text-xs text-slate-500">
+                Enter your start (From) and destination (To), or tap Live GPS only when you want to share your location.
+              </p>
+              <TripFields
+                pickup={pickup}
+                dest={dest}
+                gps={gps}
+                onPickup={() => setPicking({ target: "pickup", onMap: false })}
+                onDest={() => setPicking({ target: "dest", onMap: false })}
+                onLocate={locate}
+              />
+              {gps === "denied" && !pickup && <p className="mt-2 text-xs text-amber-700">Location permission is off. Search your pickup or tap the map, or allow GPS in your browser.</p>}
+              {!pickup && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button type="button" size="sm" variant="outline" onClick={locate} disabled={gps === "locating"}>
+                    <Crosshair className={cn("size-3.5 text-emerald-600", gps === "locating" && "animate-spin")} />
+                    {gps === "locating" ? "Getting live location…" : "Use my live location"}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setPicking({ target: "pickup", onMap: true })}>
+                    <MapPin className="size-3.5 text-[#E5AA24]" />
+                    Pin From on map
+                  </Button>
+                </div>
+              )}
+              {pickup && !dest && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setPicking({ target: "dest", onMap: false })}>
+                    <Search className="size-3.5" />
+                    Search destination
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setPicking({ target: "dest", onMap: true })}>
+                    <MapPin className="size-3.5 text-[#E5AA24]" />
+                    Pin To on map
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -360,17 +378,22 @@ function PayChip({ on, onClick, icon: Icon, label }: { on: boolean; onClick: () 
   );
 }
 
-function TripFields({ pickup, dest, gps, onPickup, onDest }: { pickup: NamedPlace | null; dest: NamedPlace | null; gps: string; onPickup: () => void; onDest: () => void }) {
+function TripFields({ pickup, dest, gps, onPickup, onDest, onLocate }: { pickup: NamedPlace | null; dest: NamedPlace | null; gps: string; onPickup: () => void; onDest: () => void; onLocate: () => void }) {
   return (
     <div className="relative mt-4 rounded-2xl bg-slate-100 p-1.5">
       <span className="absolute bottom-[34%] left-[22px] top-[34%] w-0.5 bg-slate-300" aria-hidden />
-      <button onClick={onPickup} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-white/60">
-        <span className="size-2.5 shrink-0 rounded-full bg-emerald-600 ring-4 ring-emerald-600/20" />
-        <span className="min-w-0 flex-1 truncate text-sm">{pickup ? pickup.name : gps === "locating" ? <span className="flex items-center gap-2 text-slate-500"><Loader2 className="size-3.5 animate-spin" />Finding your location…</span> : <span className="text-slate-500">Choose pickup</span>}</span>
-      </button>
+      <div className="flex items-center gap-2 pr-1">
+        <button onClick={onPickup} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-white/60">
+          <span className="size-2.5 shrink-0 rounded-full bg-emerald-600 ring-4 ring-emerald-600/20" />
+          <span className="min-w-0 flex-1 truncate text-sm">{pickup ? pickup.name : gps === "locating" ? <span className="flex items-center gap-2 text-slate-500"><Loader2 className="size-3.5 animate-spin" />Getting live location…</span> : <span className="text-slate-500">From (type or tap Live GPS)</span>}</span>
+        </button>
+        <button type="button" onClick={onLocate} title="Use live GPS" className="shrink-0 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F46] shadow-2xs hover:bg-emerald-50">
+          Live GPS
+        </button>
+      </div>
       <button onClick={onDest} className="flex w-full items-center gap-3 rounded-xl bg-white px-3 py-3 text-left shadow-sm">
         <span className="size-2.5 shrink-0 bg-slate-900" />
-        <span className={cn("min-w-0 flex-1 truncate font-semibold", !dest && "text-slate-500")}>{dest ? dest.name : "Where to?"}</span>
+        <span className={cn("min-w-0 flex-1 truncate font-semibold", !dest && "text-slate-500")}>{dest ? dest.name : "To (destination)"}</span>
         <Search className="size-4 text-slate-400" />
       </button>
     </div>
@@ -396,7 +419,11 @@ function PlaceChooser({ target, presets, gps, onClose, onPick, onMap, onCurrent 
     }, 300);
     return () => clearTimeout(t);
   }, [query]);
-  const local = useMemo(() => presets.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())), [presets, query]);
+  const local = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return presets.filter((p) => p.name.toLowerCase().includes(q));
+  }, [presets, query]);
   const list = [...local, ...remote].slice(0, 12);
   return (
     <div className="flex min-h-0 flex-1 flex-col">

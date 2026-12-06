@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftRight, Bike, PlusCircle, UserRound } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Bike, Info, PlusCircle, UserRound } from "lucide-react";
 import { requireSession } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { signAsUser } from "@/lib/storage-user";
@@ -28,7 +28,7 @@ export async function ProfilePage({ showLicence }: { showLicence?: boolean }) {
   return (
     <>
       <PageHeader title="Profile" />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex-row items-center gap-4">
             {p.avatar_path && avatar[p.avatar_path] ? <img src={avatar[p.avatar_path]} alt="" className="size-16 rounded-2xl object-cover" /> : <div className="size-16 rounded-2xl bg-slate-200" />}
@@ -145,6 +145,27 @@ export async function ProfilePage({ showLicence }: { showLicence?: boolean }) {
           </Card>
         )}
         <BlockedUsers ids={(blocks ?? []).map((b) => b.blocked_id)} />
+        <Card className="border-[#0B1F46]/15 bg-[#0B1F46] text-white lg:col-span-2">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-[#E5AA24]">
+                <Info className="size-5" />
+              </span>
+              <div>
+                <p className="font-display text-base font-bold">About University Ride Sharing</p>
+                <p className="text-xs text-white/80">
+                  Official BUITEMS campus carpooling &amp; petrol cost-sharing pilot, Quetta 30 KM standards, and safety policies.
+                </p>
+              </div>
+            </div>
+            <Button asChild size="sm" variant="warning">
+              <Link href="/about">
+                Read more
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </>
   );

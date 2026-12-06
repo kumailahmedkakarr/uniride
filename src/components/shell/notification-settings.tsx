@@ -39,21 +39,21 @@ export function NotificationSettingsPanel({ compact = false }: { compact?: boole
   };
 
   return (
-    <div className={cn("rounded-2xl border border-slate-200/90 bg-white", compact ? "p-4" : "p-5")}>
+    <div className={cn("min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white", compact ? "p-4" : "p-5")}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="font-display text-base font-bold text-slate-900">Notification &amp; Arrival Ring Settings</h2>
           <p className="text-xs text-slate-500">
             Ring automatically when your bike or car arrives and is waiting at pickup.
           </p>
         </div>
         {ringing ? (
-          <Button type="button" size="sm" variant="destructive" onClick={stopArrivalRing}>
+          <Button type="button" size="sm" variant="destructive" className="shrink-0" onClick={stopArrivalRing}>
             <VolumeX className="size-4" />
             Stop ring
           </Button>
         ) : (
-          <Button type="button" size="sm" variant="outline" onClick={() => startArrivalRing(true)}>
+          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => startArrivalRing(true)}>
             <BellRing className="size-4 text-emerald-600" />
             Test arrival ring
           </Button>
@@ -85,12 +85,12 @@ export function NotificationSettingsPanel({ compact = false }: { compact?: boole
           checked={prefs.vibrate}
           onChange={(v) => update({ vibrate: v })}
         />
-        <div className="flex items-center justify-between gap-3 pt-3">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+          <div className="min-w-0 flex-1">
             <p className="font-medium text-slate-900">Ring volume</p>
             <p className="text-xs text-slate-500">Use Loud outdoors near busy campus gates</p>
           </div>
-          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+          <div className="inline-flex shrink-0 rounded-xl bg-slate-100 p-1">
             {(
               [
                 { loud: false, label: "Normal" },
@@ -130,12 +130,12 @@ function ToggleRow({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 py-3 first:pt-0">
-      <div className="flex items-start gap-3">
+    <label className="flex cursor-pointer items-center justify-between gap-3 py-3 first:pt-0">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
         <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600">
           <Icon className="size-4" />
         </span>
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="font-medium text-slate-900">{title}</p>
           <p className="text-xs text-slate-500">{hint}</p>
         </div>

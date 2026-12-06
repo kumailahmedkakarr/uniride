@@ -93,9 +93,25 @@ export async function getRoute(points: LatLng[]): Promise<RouteResult> {
   return fallbackEstimatedRoute(points);
 }
 
+const QUETTA_LOCAL_PLACES: { name: string; lat: number; lng: number }[] = [
+  { name: "BUITEMS Takatu Campus, Quetta", lat: 30.2698, lng: 67.0537 },
+  { name: "BUITEMS City Campus, Quetta", lat: 30.1932, lng: 67.0011 },
+  { name: "Sariab Road, Quetta", lat: 30.1516, lng: 66.9968 },
+  { name: "Jinnah Town, Quetta", lat: 30.2054, lng: 66.9821 },
+  { name: "Airport Road, Quetta", lat: 30.2422, lng: 66.9428 },
+  { name: "Brewery Road, Quetta", lat: 30.1755, lng: 66.9562 },
+  { name: "Satellite Town, Quetta", lat: 30.1652, lng: 67.0221 },
+  { name: "Zarghoon Road, Quetta", lat: 30.1951, lng: 67.0185 },
+  { name: "Chiltan Housing Scheme, Quetta", lat: 30.1583, lng: 66.9684 },
+  { name: "Model Town, Quetta", lat: 30.1889, lng: 67.0273 },
+  { name: "Hanna Lake Road, Quetta", lat: 30.2485, lng: 67.0921 },
+  { name: "Samungli Road, Quetta", lat: 30.2145, lng: 66.9569 },
+];
+
 /**
  * Search places within Quetta, Balochistan, Pakistan.
- * Uses Mapbox Geocoding when configured, otherwise Nominatim Quetta-bounded search.
+ * Uses Mapbox Geocoding when configured, otherwise Nominatim Quetta-bounded search,
+ * falling back to known Quetta coordinates when external geocoders are unreachable.
  */
 export async function geocode(
   query: string,
@@ -121,7 +137,8 @@ export async function geocode(
       );
       if (res.ok) {
         const json = (await res.json()) as { features?: { place_name: string; center: [number, number] }[] };
-        return (json.features ?? []).map((f) => ({ name: f.place_name, lat: f.center[1], lng: f.center[0] }));
+        const hits = (json.features ?? []).map((f) => ({ name: f.place_name, lat: f.center[1], lng: f.center[0] }));
+        if (hits.length > 0) return hits;
       }
     } catch {
       // fall through to Nominatim Quetta search
@@ -143,14 +160,57 @@ export async function geocode(
       headers: { "User-Agent": "UniversityRideSharing-Quetta/1.0" },
       signal: AbortSignal.timeout(6000),
     });
-    if (!res.ok) return [];
-    const items = (await res.json()) as { display_name: string; lat: string; lon: string }[];
-    return items.map((item) => ({
-      name: item.display_name.split(",").slice(0, 3).join(", "),
-      lat: Number(item.lat),
-      lng: Number(item.lon),
-    }));
+    if (res.ok) {
+      const items = (await res.json()) as { display_name: string; lat: string; lon: string }[];
+      const hits = items.map((item) => ({
+        name: item.display_name.split(",").slice(0, 3).join(", "),
+        lat: Number(item.lat),
+        lng: Number(item.lon),
+      }));
+      if (hits.length > 0) return hits;
+    }
   } catch {
-    return [];
+    // fall through to local Quetta lookup
   }
+
+  const lower = clean.toLowerCase();
+  return QUETTA_LOCAL_PLACES.filter((p) => p.name.toLowerCase().includes(lower)).slice(0, 6);
 }
+
+/**
+ * Reverse-geocodes GPS coordinates into a human-readable Quetta area name.
+ */
+export async function reverseGeocode(lat: number, lng: number): Promise<string> {
+  const token = process.env.MAPBOX_ACCESS_TOKEN;
+  if (token) {
+    try {
+      const res = await fetch(
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?limit=1&access_token=${token}`,
+        { signal: AbortSignal.timeout(5000) },
+      );
+      if (res.ok) {
+        const json = (await res.json()) as { features?: { place_name: string }[] };
+        const name = json.features?.[0]?.place_name;
+        if (name) return name.split(",").slice(0, 2).join(", ");
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2`,
+      { headers: { "User-Agent": "UniversityRideSharing-Quetta/1.0" }, signal: AbortSignal.timeout(5000) },
+    );
+    if (res.ok) {
+      const json = (await res.json()) as { display_name?: string };
+      if (json.display_name) return json.display_name.split(",").slice(0, 2).join(", ");
+    }
+  } catch {
+    // fall through
+  }
+
+  return `Live GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+}
+

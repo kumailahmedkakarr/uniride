@@ -7,15 +7,17 @@ import { PageHeader, StatCard, EmptyState } from "@/components/ui/misc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RiderAnnouncementsPanel } from "@/components/ride/authenticated-announcements";
 
 export const metadata = { title: "Ride provider" };
 
 export default async function RiderHome() {
   const s = await requireSession();
   const supabase = await supabaseServer();
-  const [{ data: stats }, { data: rides }] = await Promise.all([
+  const [{ data: stats }, { data: rides }, { data: vehicles }] = await Promise.all([
     supabase.rpc("provider_dashboard_stats"),
     supabase.from("rides").select("id, origin_name, destination_name, departure_at, seats_total, seats_available, status").eq("provider_id", s.userId).in("status", ["scheduled", "in_progress"]).order("departure_at").limit(3),
+    supabase.from("vehicles").select("id, make, model, plate_number, category_code, passenger_capacity").eq("owner_id", s.userId).eq("status", "approved"),
   ]);
   const st = (stats ?? {}) as Record<string, number>;
   const hasVehicle = (st.vehicles_approved ?? 0) > 0 || (st.vehicles_pending ?? 0) > 0;
@@ -103,6 +105,7 @@ export default async function RiderHome() {
           )}
         </CardContent>
       </Card>
+      <RiderAnnouncementsPanel userId={s.userId} vehicles={vehicles ?? []} />
     </>
   );
 }

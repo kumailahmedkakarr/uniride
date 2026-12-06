@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Crosshair, MapPin, Search } from "lucide-react";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MapView } from "./index";
 import type { NamedPlace } from "@/lib/types";
@@ -51,7 +51,7 @@ export function LocationPicker({
       (pos) => {
         setLocating(false);
         onChange({
-          name: `Current location (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`,
+          name: `Live location (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`,
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         });
@@ -61,7 +61,7 @@ export function LocationPicker({
         setGeoError(
           err.code === 1
             ? "Location permission denied. Allow GPS access in your browser or choose a point on the Quetta map."
-            : "Could not obtain GPS fix. Pick a location on the map or choose from presets.",
+            : "Could not obtain GPS fix. Pick a location on the map or search an area.",
         );
       },
       { enableHighAccuracy: true, timeout: 12000 },
@@ -83,23 +83,6 @@ export function LocationPicker({
         </div>
       ) : (
         <>
-          {presets.length > 0 && (
-            <Select
-              value=""
-              onChange={(e) => {
-                const p = presets[Number(e.target.value)];
-                if (p) onChange(p);
-              }}
-              aria-label={`${label} presets`}
-            >
-              <option value="">Choose a Quetta campus, saved or popular place…</option>
-              {presets.map((p, i) => (
-                <option key={`${p.name}-${i}`} value={i}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-          )}
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-3 size-4 text-slate-400" />
             <Input
