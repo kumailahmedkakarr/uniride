@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { StatusBadge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/misc";
+import { BrandHeader } from "@/components/brand/brand-header";
 import { VerifyForm } from "./verify-form";
 
 export const metadata = { title: "Verify your identity" };
@@ -13,10 +14,11 @@ export default async function VerifyPage() {
   const { data: docs } = await supabase.from("identity_documents").select("doc_type, status, created_at").order("created_at", { ascending: false });
   const p = s.profile;
   return (
-    <div className="min-h-dvh bg-slate-50 px-4 py-10">
+    <div className="min-h-dvh bg-[#F5F7FB] px-4 py-8 sm:py-10">
       <div className="mx-auto max-w-2xl space-y-6">
+        <BrandHeader subtitle="Identity Verification" />
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Identity verification</h1>
+          <h1 className="font-display text-2xl font-bold text-[#0B1F46]">Identity verification</h1>
           <StatusBadge status={p.verification_status} />
         </div>
         {p.verification_status === "verified" && (

@@ -11,7 +11,7 @@ export async function updateSession(request: NextRequest) {
     // Not configured yet: every page that needs the database shows the setup
     // checklist instead of crashing. The landing and offline pages still work.
     const path = request.nextUrl.pathname;
-    if (path === "/" || path === "/setup" || path === "/offline") return response;
+    if (path === "/" || path === "/about" || path === "/setup" || path === "/offline") return response;
     const setup = request.nextUrl.clone();
     setup.pathname = "/setup";
     setup.search = "";

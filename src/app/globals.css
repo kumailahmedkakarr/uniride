@@ -4,11 +4,18 @@
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-brand-navy: #0B1F46;
+  --color-brand-gold: #E5AA24;
+  --color-brand-surface: #F5F7FB;
   --spacing-13: 3.25rem;
   --animate-sheet-up: sheet-up 0.24s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-ping-slow: ping-slow 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
+@keyframes brand-fade-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes sheet-up {
   from { transform: translateY(20px); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -28,7 +35,7 @@ html {
 }
 
 body {
-  @apply bg-slate-50 font-sans text-slate-900 antialiased selection:bg-emerald-600/15 selection:text-emerald-950;
+  @apply bg-[#F5F7FB] font-sans text-slate-900 antialiased selection:bg-[#0B1F46]/15 selection:text-[#0B1F46];
 }
 
 h1, h2, h3, .font-display {

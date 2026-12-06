@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { AlertTriangle, Info, Inbox, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Info, CheckCircle2 } from "lucide-react";
+import { AppLogo } from "@/components/brand/app-logo";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 text-balance">{title}</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1F46] text-balance">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-slate-600">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -16,11 +17,11 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <span className="mb-3 grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500">
-        <Inbox className="size-5" />
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#0B1F46]/20 bg-white px-6 py-12 text-center">
+      <span className="mb-3 rounded-xl border border-[#0B1F46]/10 bg-[#F5F7FB] p-1.5 shadow-2xs">
+        <AppLogo variant="mark" size="sm" className="opacity-95" />
       </span>
-      <p className="font-display font-semibold text-slate-900">{title}</p>
+      <p className="font-display font-semibold text-[#0B1F46]">{title}</p>
       {description && <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>

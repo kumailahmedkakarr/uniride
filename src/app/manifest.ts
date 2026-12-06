@@ -11,14 +11,13 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone"],
     orientation: "any",
-    background_color: "#f8fafc",
-    theme_color: "#059669",
+    background_color: "#F5F7FB",
+    theme_color: "#0B1F46",
     categories: ["travel", "education", "navigation"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-      { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml" },
     ],
     shortcuts: [
       { name: "Ride now", short_name: "Ride now", url: "/passenger/request", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },

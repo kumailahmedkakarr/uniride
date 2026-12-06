@@ -9,7 +9,6 @@ import {
   BellRing,
   Bike,
   Car,
-  CarFront,
   Check,
   Fuel,
   HardHat,
@@ -26,6 +25,7 @@ import {
   VolumeX,
   Zap,
 } from "lucide-react";
+import { AppLogo } from "@/components/brand/app-logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -248,7 +248,7 @@ export function AppHome() {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-slate-50 text-slate-900">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#F5F7FB] text-[#0B1F46]">
       {/* Compact Top App Bar (<= 48px mobile) */}
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 sm:h-14 sm:px-6">
         <button
@@ -256,24 +256,25 @@ export function AppHome() {
           onClick={() => setTab("home")}
           className="flex min-w-0 items-center gap-2 whitespace-nowrap text-left"
         >
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-emerald-600 text-white">
-            <CarFront className="size-4" />
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#0B1F46]/15 bg-white p-0.5 shadow-2xs">
+            <AppLogo variant="mark" size="xs" />
           </span>
-          <span className="truncate font-display text-sm font-bold tracking-tight text-slate-900 sm:text-base">
-            URS Campus
+          <span className="truncate font-display text-sm font-bold tracking-tight text-[#0B1F46] sm:text-base">
+            <span className="sm:hidden">URS</span>
+            <span className="hidden sm:inline">University Ride Sharing</span>
           </span>
         </button>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           {/* Direct 1-tap Role Switcher when student has both Customer & Rider accounts */}
           {hasBoth ? (
-            <div className="inline-flex rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Switch account mode">
+            <div className="inline-flex rounded-lg bg-[#F5F7FB] p-0.5" role="group" aria-label="Switch account mode">
               <button
                 type="button"
                 onClick={() => switchMode("passenger")}
                 className={cn(
                   "rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs",
-                  acct.activeMode === "passenger" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600",
+                  acct.activeMode === "passenger" ? "bg-white text-[#0B1F46] shadow-xs" : "text-slate-600",
                 )}
               >
                 Book
@@ -283,7 +284,7 @@ export function AppHome() {
                 onClick={() => switchMode("rider")}
                 className={cn(
                   "rounded-md px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs",
-                  acct.activeMode === "rider" ? "bg-emerald-600 text-white shadow-xs" : "text-slate-600",
+                  acct.activeMode === "rider" ? "bg-[#0B1F46] text-[#E5AA24] shadow-xs" : "text-slate-600",
                 )}
               >
                 Rider
@@ -293,9 +294,9 @@ export function AppHome() {
             <button
               type="button"
               onClick={() => setRiderModalOpen(true)}
-              className="hidden items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400 sm:inline-flex"
+              className="hidden items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-[#F5F7FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B1F46] transition-colors hover:border-[#0B1F46]/40 sm:inline-flex"
             >
-              <Bike className="size-3.5 text-emerald-600" />
+              <Bike className="size-3.5 text-[#E5AA24]" />
               Add Bike / Rider
             </button>
           )}
@@ -304,7 +305,7 @@ export function AppHome() {
             <button
               type="button"
               onClick={stopArrivalRing}
-              className="flex animate-pulse items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              className="flex animate-pulse items-center gap-1 rounded-lg bg-[#E5AA24] px-2 py-1.5 text-xs font-bold text-[#0B1F46] hover:bg-[#d69b18]"
             >
               <VolumeX className="size-3.5" />
               <span className="hidden whitespace-nowrap sm:inline">Stop ring</span>
@@ -315,15 +316,15 @@ export function AppHome() {
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label="Notification and arrival ring settings"
-            className="relative grid size-8 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:size-9"
+            className="relative grid size-8 place-items-center rounded-lg text-[#0B1F46] transition-colors hover:bg-[#F5F7FB] sm:size-9"
           >
-            {ringing ? <BellRing className="size-4 text-emerald-600" /> : <Bell className="size-4" />}
-            {ringing && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500" />}
+            {ringing ? <BellRing className="size-4 text-[#E5AA24]" /> : <Bell className="size-4" />}
+            {ringing && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-[#E5AA24]" />}
           </button>
 
           <Link
             href="/login"
-            className="hidden whitespace-nowrap text-xs font-semibold text-slate-600 transition-colors hover:text-slate-900 sm:inline sm:text-sm"
+            className="hidden whitespace-nowrap text-xs font-semibold text-[#0B1F46]/80 transition-colors hover:text-[#0B1F46] sm:inline sm:text-sm"
           >
             Sign in
           </Link>
@@ -338,22 +339,22 @@ export function AppHome() {
         {ringing && (
           <div
             role="alert"
-            className="fixed inset-x-3 top-14 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-emerald-500 bg-slate-900 px-4 py-3 text-white shadow-xl sm:top-16"
+            className="fixed inset-x-3 top-14 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#E5AA24] bg-[#0B1F46] px-4 py-3 text-white shadow-xl sm:top-16"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white">
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-[#E5AA24] text-[#0B1F46]">
                 <BellRing className="size-4 animate-bounce" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-emerald-300">
+                <p className="truncate text-xs font-bold text-[#E5AA24]">
                   {rideMode === "bike" ? "Bike arrived & waiting" : "Car arrived & waiting"}
                 </p>
-                <p className="truncate text-xs text-slate-200">
+                <p className="truncate text-xs text-white/85">
                   {assigned.name} · {assigned.vehicleTitle} ({assigned.plate})
                 </p>
               </div>
             </div>
-            <Button type="button" size="sm" variant="brand" onClick={handleAcknowledgeArrival}>
+            <Button type="button" size="sm" variant="warning" onClick={handleAcknowledgeArrival}>
               Stop ring
             </Button>
           </div>
@@ -364,10 +365,16 @@ export function AppHome() {
             <div className="grid h-full max-h-[680px] items-stretch gap-4 lg:grid-cols-12 lg:gap-6">
               <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-7 lg:col-span-6">
                 <div>
-                  <p className="text-xs font-medium text-emerald-700">
-                    BUITEMS Pilot · {hasBoth ? `Active: ${acct.activeMode === "rider" ? "Rider Mode" : "Booking Mode"}` : "Book or Offer Rides"}
-                  </p>
-                  <h1 className="mt-2 font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 text-balance sm:text-4xl">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#0B1F46]">
+                      <span className="mr-1.5 inline-block size-2 rounded-full bg-[#E5AA24]" />
+                      BUITEMS Pilot · {hasBoth ? `Active: ${acct.activeMode === "rider" ? "Rider Mode" : "Booking Mode"}` : "Share Your Route. Split Your Fuel."}
+                    </p>
+                    <Link href="/about" className="text-xs font-semibold text-[#0B1F46]/70 underline-offset-4 hover:text-[#0B1F46] hover:underline">
+                      About URS
+                    </Link>
+                  </div>
+                  <h1 className="mt-2 font-display text-2xl font-bold leading-tight tracking-tight text-[#0B1F46] text-balance sm:text-4xl">
                     Share the seat. Split only the petrol.
                   </h1>
                   <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
@@ -376,11 +383,11 @@ export function AppHome() {
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <Button type="button" variant="brand" size="default" onClick={() => setTab("ride")}>
                       {acct.activeMode === "rider" ? "Open Rider console" : "Quick route & rider"}
-                      <ArrowRight className="size-4" />
+                      <ArrowRight className="size-4 text-[#E5AA24]" />
                     </Button>
                     {!acct.hasRider ? (
                       <Button type="button" variant="outline" size="default" onClick={() => setRiderModalOpen(true)}>
-                        <Bike className="size-4 text-emerald-600" />
+                        <Bike className="size-4 text-[#E5AA24]" />
                         Got a bike? Add Rider
                       </Button>
                     ) : (
@@ -390,7 +397,7 @@ export function AppHome() {
                         size="default"
                         onClick={() => switchMode(acct.activeMode === "rider" ? "passenger" : "rider")}
                       >
-                        <ArrowLeftRight className="size-4 text-emerald-600" />
+                        <ArrowLeftRight className="size-4 text-[#E5AA24]" />
                         Switch to {acct.activeMode === "rider" ? "Customer" : "Rider"}
                       </Button>
                     )}
@@ -400,40 +407,40 @@ export function AppHome() {
                 <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4">
                   <div>
                     <dt className="text-[11px] text-slate-500">Account mode</dt>
-                    <dd className="mt-0.5 font-display text-sm font-bold text-slate-900 sm:text-base">
+                    <dd className="mt-0.5 font-display text-sm font-bold text-[#0B1F46] sm:text-base">
                       {hasBoth ? "Customer + Rider" : acct.hasRider ? "Rider Only" : "Customer"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-[11px] text-slate-500">18 km bike share</dt>
-                    <dd className="mt-0.5 font-display text-sm font-bold tabular-nums text-emerald-700 sm:text-base">
+                    <dd className="mt-0.5 font-display text-sm font-bold tabular-nums text-[#0B1F46] sm:text-base">
                       Rs. 63 / seat
                     </dd>
                   </div>
                   <div>
                     <dt className="text-[11px] text-slate-500">Pickup alert</dt>
-                    <dd className="mt-0.5 font-display text-sm font-bold text-slate-900 sm:text-base">
+                    <dd className="mt-0.5 font-display text-sm font-bold text-[#0B1F46] sm:text-base">
                       Arrival Ring
                     </dd>
                   </div>
                 </dl>
               </div>
 
-              <div className="relative hidden overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 lg:col-span-6 lg:block">
+              <div className="relative hidden overflow-hidden rounded-2xl border border-[#0B1F46]/15 bg-[#0B1F46] lg:col-span-6 lg:block">
                 <MediaFrame
                   src={heroCampusImg.src}
                   alt="University students arriving at campus alongside commuter bikes and cars"
                   fallbackTitle="Verified Campus Commutes"
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F46]/90 via-[#0B1F46]/25 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-                  <p className="text-xs font-medium text-emerald-300">Dual-role student profile</p>
+                  <p className="text-xs font-semibold text-[#E5AA24]">Dual-role student profile</p>
                   <div className="mt-1 flex items-baseline justify-between gap-2">
                     <p className="font-display text-lg font-bold">City Campus → Takatu Campus</p>
-                    <p className="font-mono text-base font-semibold tabular-nums">Rs. 63 / seat</p>
+                    <p className="font-mono text-base font-semibold tabular-nums text-[#E5AA24]">Rs. 63 / seat</p>
                   </div>
-                  <p className="mt-1 text-xs text-slate-300">
+                  <p className="mt-1 text-xs text-white/80">
                     Book rides today, add your bike under Account anytime, and switch between Customer &amp; Rider in one tap.
                   </p>
                 </div>
@@ -556,17 +563,17 @@ export function AppHome() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900 p-3.5 text-white">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0B1F46] p-3.5 text-white">
                   <div className="text-xs">
-                    <p className="font-semibold text-emerald-300">Rider Dispatch Actions</p>
-                    <p className="text-slate-300">Ring the passenger&apos;s phone when you arrive &amp; wait at pickup.</p>
+                    <p className="font-semibold text-[#E5AA24]">Rider Dispatch Actions</p>
+                    <p className="text-white/80">Ring the passenger&apos;s phone when you arrive &amp; wait at pickup.</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {riderJobStage === "incoming" && (
                       <Button
                         type="button"
                         size="sm"
-                        variant="brand"
+                        variant="warning"
                         onClick={() => {
                           setRiderJobStage("accepted");
                           playNotificationChime();
@@ -579,7 +586,7 @@ export function AppHome() {
                       <Button
                         type="button"
                         size="sm"
-                        variant="brand"
+                        variant="warning"
                         onClick={() => {
                           setRiderJobStage("waiting");
                           startArrivalRing();
@@ -594,7 +601,7 @@ export function AppHome() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="border-slate-700 bg-slate-800 text-white hover:bg-slate-700 hover:text-white"
+                        className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                         onClick={() => {
                           stopArrivalRing();
                           setRiderJobStage("incoming");
@@ -607,7 +614,7 @@ export function AppHome() {
                       asChild
                       size="sm"
                       variant="outline"
-                      className="border-slate-700 bg-slate-800 text-white hover:bg-slate-700 hover:text-white"
+                      className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                     >
                       <Link href="/rider">Full Rider console</Link>
                     </Button>
@@ -615,20 +622,20 @@ export function AppHome() {
                 </div>
               </div>
 
-              <div className="relative hidden overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 lg:col-span-5 lg:block">
+              <div className="relative hidden overflow-hidden rounded-2xl border border-[#0B1F46]/15 bg-[#0B1F46] lg:col-span-5 lg:block">
                 <MediaFrame
                   src={acct.vehicle.category === "bike" ? riderBikeImg.src : carpoolCabinImg.src}
                   alt="Registered student ride provider vehicle"
                   fallbackTitle="Rider Mode Active"
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F46]/90 via-[#0B1F46]/30 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 space-y-2 p-6 text-white">
-                  <p className="text-xs font-medium text-emerald-300">Active Rider Profile</p>
+                  <p className="text-xs font-semibold text-[#E5AA24]">Active Rider Profile</p>
                   <p className="font-display text-lg font-bold">
                     {acct.vehicle.makeModel} · {acct.vehicle.plate}
                   </p>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-white/80">
                     Accept nearby Ride Now requests or post scheduled trips, and switch back to Booking mode anytime.
                   </p>
                 </div>
@@ -727,15 +734,15 @@ export function AppHome() {
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-slate-900 p-3.5 text-white sm:p-4">
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#0B1F46] p-3.5 text-white sm:p-4">
                     <div>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-[#E5AA24]">
                         {pickup.name} → {campusId === "city" ? "City Campus" : "Takatu Campus"} · {distanceKm} km
                       </p>
                       <p className="mt-0.5 font-display text-xl font-bold tabular-nums sm:text-2xl">Rs. {perSeat} / seat</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Button type="button" variant="brand" size="default" onClick={handleBookPreview}>
+                      <Button type="button" variant="warning" size="default" onClick={handleBookPreview}>
                         View rider &amp; ring
                       </Button>
                     </div>
@@ -843,12 +850,12 @@ export function AppHome() {
                   </div>
 
                   {/* Arrival Ring Action Bar */}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-slate-900 p-3.5 text-white">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-[#0B1F46] p-3.5 text-white">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-emerald-300">
+                      <p className="text-xs font-semibold text-[#E5AA24]">
                         {rideStage === "arrived" ? "Arrival alert active" : "Pickup notification"}
                       </p>
-                      <p className="truncate text-xs text-slate-300">
+                      <p className="truncate text-xs text-white/80">
                         {rideStage === "arrived"
                           ? `${assigned.name} is waiting at ${pickup.name}.`
                           : "Test how your phone rings when the bike arrives & waits."}
@@ -861,15 +868,15 @@ export function AppHome() {
                           Stop ring
                         </Button>
                       ) : (
-                        <Button type="button" size="sm" variant="brand" onClick={handleTriggerArrival}>
+                        <Button type="button" size="sm" variant="warning" onClick={handleTriggerArrival}>
                           <BellRing className="size-3.5" />
                           Bike arrived (Ring)
                         </Button>
                       )}
-                      <Button type="button" size="sm" variant="outline" className="border-slate-700 bg-slate-800 text-white hover:bg-slate-700 hover:text-white" onClick={() => setSettingsOpen(true)}>
+                      <Button type="button" size="sm" variant="outline" className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => setSettingsOpen(true)}>
                         Settings
                       </Button>
-                      <Button asChild size="sm" variant="outline" className="hidden border-slate-700 bg-slate-800 text-white hover:bg-slate-700 hover:text-white sm:inline-flex">
+                      <Button asChild size="sm" variant="outline" className="hidden border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white sm:inline-flex">
                         <Link href="/passenger/request">Live dispatch</Link>
                       </Button>
                     </div>
@@ -877,22 +884,22 @@ export function AppHome() {
                 </div>
               )}
 
-              <div className="relative hidden overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 lg:col-span-5 lg:block">
+              <div className="relative hidden overflow-hidden rounded-2xl border border-[#0B1F46]/15 bg-[#0B1F46] lg:col-span-5 lg:block">
                 <MediaFrame
                   src={rideMode === "bike" ? riderBikeImg.src : carpoolCabinImg.src}
                   alt={rideMode === "bike" ? "Verified student rider with bike and helmet" : "Inside a campus carpool"}
                   fallbackTitle="Verified Vehicle & Arrival Alerts"
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F46]/90 via-[#0B1F46]/30 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 space-y-2 p-6 text-white">
-                  <p className="text-xs font-medium text-emerald-300">
+                  <p className="text-xs font-semibold text-[#E5AA24]">
                     {rideMode === "bike" ? "Verified Student Bike" : "Verified Campus Car"}
                   </p>
                   <p className="font-display text-lg font-bold">
                     {assigned.vehicleTitle} · {assigned.plate}
                   </p>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-white/80">
                     Contact {assigned.name} directly on {assigned.phone}. Your device rings automatically when the rider marks Arrived &amp; Waiting.
                   </p>
                 </div>
@@ -1061,11 +1068,11 @@ export function AppHome() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-900 p-4 text-white sm:p-6">
+              <div className="flex flex-col justify-between rounded-2xl border border-[#0B1F46]/15 bg-[#0B1F46] p-4 text-white sm:p-6">
                 <div>
-                  <p className="text-xs font-medium text-emerald-300">Direct workspace links</p>
+                  <p className="text-xs font-semibold text-[#E5AA24]">Direct workspace links</p>
                   <h3 className="mt-1 font-display text-xl font-bold">Open your dashboard</h3>
-                  <p className="mt-1.5 text-xs text-slate-300 sm:text-sm">
+                  <p className="mt-1.5 text-xs text-white/80 sm:text-sm">
                     Signed-in students can jump straight to Passenger booking, Rider bike registration, or switch anytime.
                   </p>
                 </div>
@@ -1074,17 +1081,18 @@ export function AppHome() {
                     { href: "/passenger", label: "Passenger (Customer) workspace", desc: "Ride now, search & bookings" },
                     { href: "/rider/vehicles/new", label: "Register Bike / Car as Rider", desc: "Add vehicle under your existing account" },
                     { href: "/rider", label: "Ride provider workspace", desc: "Go online, offer rides & wallet" },
+                    { href: "/about", label: "About University Ride Sharing", desc: "Official branding, mission & campus pilot" },
                   ].map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-800/60 px-4 py-2.5 text-sm transition-colors hover:border-slate-700 hover:bg-slate-800"
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm transition-colors hover:border-[#E5AA24]/40 hover:bg-white/10"
                     >
                       <span>
                         <span className="block font-semibold text-white">{item.label}</span>
-                        <span className="block text-xs text-slate-400">{item.desc}</span>
+                        <span className="block text-xs text-white/65">{item.desc}</span>
                       </span>
-                      <ArrowRight className="size-4 text-emerald-400" />
+                      <ArrowRight className="size-4 text-[#E5AA24]" />
                     </Link>
                   ))}
                 </div>
@@ -1157,11 +1165,12 @@ export function AppHome() {
                 onClick={() => setTab(t.id)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors duration-150",
-                  active ? "text-emerald-700" : "text-slate-500 hover:text-slate-900",
+                  "relative flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors duration-150",
+                  active ? "text-[#0B1F46]" : "text-slate-500 hover:text-[#0B1F46]",
                 )}
               >
-                <t.icon className={cn("size-5", active && "stroke-[2.25]")} />
+                {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-[#E5AA24]" />}
+                <t.icon className={cn("size-5", active && "stroke-[2.25] text-[#0B1F46]")} />
                 <span className="whitespace-nowrap text-[11px] font-semibold tracking-tight">{t.label}</span>
               </button>
             );

@@ -2,13 +2,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, LogOut, CarFront, X, ArrowLeftRight } from "lucide-react";
+import { Menu, LogOut, X, ArrowLeftRight } from "lucide-react";
+import { AppLogo } from "@/components/brand/app-logo";
 import { cn } from "@/lib/utils";
 import { NAVS, IMMERSIVE, type Area } from "./nav";
 import { NotificationBell } from "./notification-bell";
 
-const AREA_LABEL: Record<Area, string> = { admin: "Admin Console", rider: "Ride Provider", passenger: "Passenger" };
-const AREA_ACCENT: Record<Area, string> = { admin: "bg-slate-900", rider: "bg-emerald-600", passenger: "bg-emerald-600" };
+const AREA_LABEL: Record<Area, string> = {
+  admin: "Admin Panel · Campus Management",
+  rider: "Rider / Driver Portal",
+  passenger: "Passenger Portal",
+};
 
 function isActive(path: string, href: string, root: string) {
   return href === root ? path === root : path === href || path.startsWith(href + "/");
@@ -52,11 +56,11 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
             className={cn(
               "flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150",
               active
-                ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                ? "bg-[#0B1F46] text-white shadow-xs"
+                : "text-slate-600 hover:bg-[#F5F7FB] hover:text-[#0B1F46]",
             )}
           >
-            <item.icon className={cn("size-4 shrink-0", active ? "text-emerald-400" : "text-slate-500")} />
+            <item.icon className={cn("size-4 shrink-0", active ? "text-[#E5AA24]" : "text-slate-500")} />
             <span className="truncate">{item.label}</span>
           </Link>
         </div>
@@ -86,15 +90,20 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
   );
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-slate-50">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#F5F7FB]">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200/90 bg-white lg:flex">
-        <Link href={root} className="flex h-14 items-center gap-2.5 border-b border-slate-200/80 px-5">
-          <span className={cn("grid size-8 place-items-center rounded-lg text-white", AREA_ACCENT[area])}>
-            <CarFront className="size-4" />
+        <Link href={root} className="flex items-center gap-3 border-b border-[#0B1F46]/15 bg-[#0B1F46] px-4 py-3.5 text-white">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white p-0.5 shadow-xs">
+            <AppLogo variant="mark" size="sm" />
           </span>
-          <span className="font-display text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap">
-            URS · {AREA_LABEL[area]}
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate font-display text-sm font-bold tracking-tight text-white">
+              University Ride Sharing
+            </span>
+            <span className="mt-0.5 block truncate text-[11px] font-semibold text-[#E5AA24]">
+              {AREA_LABEL[area]}
+            </span>
           </span>
         </Link>
         <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label={`${AREA_LABEL[area]} navigation`}>
@@ -102,10 +111,10 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
         </nav>
         <div className="border-t border-slate-200/80 p-3">
           <div className="mb-2 flex items-center gap-3 rounded-xl px-3 py-1.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#0B1F46] text-xs font-bold text-white ring-2 ring-[#E5AA24]/40">
               {initials(userName)}
             </span>
-            <span className="truncate text-sm font-semibold text-slate-800">{userName}</span>
+            <span className="truncate text-sm font-semibold text-[#0B1F46]">{userName}</span>
           </div>
           {accountFooter()}
         </div>
@@ -118,15 +127,15 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
               type="button"
               onClick={() => setMoreOpen(true)}
               aria-label="Open full menu"
-              className="grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+              className="grid size-9 place-items-center rounded-lg text-[#0B1F46] hover:bg-[#F5F7FB]"
             >
               <Menu className="size-5" />
             </button>
             <Link href={root} className="flex items-center gap-2 whitespace-nowrap">
-              <span className={cn("grid size-7 place-items-center rounded-lg text-white", AREA_ACCENT[area])}>
-                <CarFront className="size-4" />
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#0B1F46]/15 bg-white p-0.5">
+                <AppLogo variant="mark" size="xs" />
               </span>
-              <span className="font-display text-sm font-bold text-slate-900">
+              <span className="font-display text-sm font-bold text-[#0B1F46]">
                 {currentItem?.short ?? currentItem?.label ?? "URS"}
               </span>
             </Link>
@@ -137,7 +146,7 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
             {currentItem && (
               <>
                 <span className="text-slate-300">/</span>
-                <span className="font-medium text-slate-900">{currentItem.label}</span>
+                <span className="font-semibold text-[#0B1F46]">{currentItem.label}</span>
               </>
             )}
           </div>
@@ -150,16 +159,16 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
                 <Link
                   key={s.href}
                   href={s.href}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-white hover:text-slate-900"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-[#F5F7FB] px-2.5 py-1.5 text-xs font-semibold text-[#0B1F46] transition-colors hover:border-[#0B1F46]/40 hover:bg-white"
                 >
-                  <ArrowLeftRight className="size-3.5 text-emerald-600" />
+                  <ArrowLeftRight className="size-3.5 text-[#E5AA24]" />
                   <span>{s.label}</span>
                 </Link>
               ))}
             {area === "passenger" && !immersive && (
               <Link
                 href="/passenger/request"
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 sm:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0B1F46] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#132f66] sm:inline-flex"
               >
                 Ride now
               </Link>
@@ -167,7 +176,7 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
             {area === "rider" && !immersive && (
               <Link
                 href="/rider/online"
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 sm:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0B1F46] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#132f66] sm:inline-flex"
               >
                 Go online
               </Link>
@@ -176,7 +185,7 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
             <Link
               href={`/${area}/profile`}
               aria-label="Profile"
-              className="grid size-8 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white lg:hidden"
+              className="grid size-8 place-items-center rounded-full bg-[#0B1F46] text-xs font-bold text-[#E5AA24] ring-1 ring-[#E5AA24]/40 lg:hidden"
             >
               {initials(userName)}
             </Link>
@@ -209,11 +218,12 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors",
-                    active ? "text-emerald-700" : "text-slate-400 hover:text-slate-700",
+                    "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors",
+                    active ? "text-[#0B1F46]" : "text-slate-400 hover:text-[#0B1F46]",
                   )}
                 >
-                  <item.icon className="size-5" />
+                  {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-[#E5AA24]" />}
+                  <item.icon className={cn("size-5", active && "text-[#0B1F46]")} />
                   <span className="max-w-[68px] truncate whitespace-nowrap">{item.short ?? item.label.split(" ")[0]}</span>
                 </Link>
               );
@@ -224,17 +234,17 @@ export function DashboardShell({ area, userName, switchTo, notificationsHref, us
 
       {moreOpen && (
         <div className="fixed inset-0 z-[1200] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setMoreOpen(false)} />
+          <div className="absolute inset-0 bg-[#0B1F46]/45" onClick={() => setMoreOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200" />
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-full bg-slate-900 text-sm font-bold text-white">
+                <span className="grid size-10 place-items-center rounded-full bg-[#0B1F46] text-sm font-bold text-[#E5AA24]">
                   {initials(userName)}
                 </span>
                 <div className="leading-tight">
-                  <p className="font-semibold text-slate-900">{userName}</p>
-                  <p className="text-xs text-slate-500">{AREA_LABEL[area]}</p>
+                  <p className="font-semibold text-[#0B1F46]">{userName}</p>
+                  <p className="text-xs font-medium text-[#E5AA24]">{AREA_LABEL[area]}</p>
                 </div>
               </div>
               <button onClick={() => setMoreOpen(false)} aria-label="Close menu" className="rounded-full p-2 hover:bg-slate-100">

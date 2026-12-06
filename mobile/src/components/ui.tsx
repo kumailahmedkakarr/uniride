@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
 
-export const C = { green: "#059669", greenSoft: "#ecfdf5", red: "#dc2626", amber: "#b45309", ink: "#0f172a", muted: "#64748b", line: "#e2e8f0", bg: "#f8fafc", white: "#fff" };
+export const C = { navy: "#0B1F46", gold: "#E5AA24", green: "#059669", greenSoft: "#ecfdf5", red: "#dc2626", amber: "#b45309", ink: "#0B1F46", muted: "#64748b", line: "#e2e8f0", bg: "#F5F7FB", white: "#FFFFFF" };
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return <View style={[{ flex: 1, backgroundColor: C.bg }, style]}>{children}</View>;
@@ -18,7 +18,7 @@ export function P({ children, muted, style }: { children: React.ReactNode; muted
 export function Btn({ title, onPress, variant = "primary", disabled, loading, style }: {
   title: string; onPress: () => void; variant?: "primary" | "outline" | "danger" | "dark"; disabled?: boolean; loading?: boolean; style?: ViewStyle;
 }) {
-  const bg = variant === "primary" ? C.green : variant === "danger" ? C.red : variant === "dark" ? C.ink : C.white;
+  const bg = variant === "primary" ? C.navy : variant === "danger" ? C.red : variant === "dark" ? C.ink : C.white;
   const fg = variant === "outline" ? C.ink : C.white;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled || loading}
@@ -40,7 +40,7 @@ export function Field({ label, ...props }: { label: string } & TextInputProps) {
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityState={{ selected: active }}
-      style={[s.chip, active && { backgroundColor: C.green, borderColor: C.green }]}>
+      style={[s.chip, active && { backgroundColor: C.navy, borderColor: C.navy }]}>
       <Text style={{ color: active ? C.white : C.ink, fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );

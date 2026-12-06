@@ -3,12 +3,17 @@ import type { ExpoConfig } from "expo/config";
 // Public values only. The Supabase anon key is public by design (RLS protects data);
 // NEVER put the service-role key or any server secret in the mobile app.
 const config: ExpoConfig = {
-  name: "URS",
+  name: "University Ride Sharing",
   slug: "urs-ride-sharing",
   scheme: "urs",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
+  splash: {
+    image: "./assets/icon.png",
+    resizeMode: "contain",
+    backgroundColor: "#0B1F46",
+  },
   userInterfaceStyle: "light",
   ios: {
     supportsTablet: true,
@@ -19,7 +24,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: "pk.edu.urs.app",
-    adaptiveIcon: { backgroundColor: "#059669", foregroundImage: "./assets/android-icon-foreground.png" },
+    adaptiveIcon: { backgroundColor: "#0B1F46", foregroundImage: "./assets/android-icon-foreground.png" },
     permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
   },
   plugins: [

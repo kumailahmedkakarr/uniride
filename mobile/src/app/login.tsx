@@ -15,9 +15,12 @@ export default function Login() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16, flexGrow: 1, justifyContent: "center" }}>
           <View style={{ alignItems: "center", gap: 8 }}>
-            <Image source={require("../../assets/icon.png")} style={{ width: 84, height: 84, borderRadius: 20 }} />
-            <Text style={{ fontSize: 24, fontWeight: "800", color: C.ink }}>University Ride Sharing</Text>
-            <P muted>Verified students & staff. Share only the petrol cost.</P>
+            <View style={{ padding: 6, borderRadius: 24, backgroundColor: C.white, borderWidth: 1, borderColor: C.line }}>
+              <Image source={require("../../assets/icon.png")} resizeMode="contain" style={{ width: 84, height: 84, borderRadius: 18 }} />
+            </View>
+            <Text style={{ fontSize: 22, fontWeight: "800", color: C.navy }}>University Ride Sharing</Text>
+            <Text style={{ fontSize: 13, fontWeight: "700", color: C.gold }}>Share Your Route. Split Your Fuel.</Text>
+            <P muted style={{ textAlign: "center" }}>Verified students &amp; staff · BUITEMS Pilot</P>
           </View>
           {!configured && <Banner tone="error">App not configured: set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.</Banner>}
           <Card>
