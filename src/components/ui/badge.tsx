@@ -2,17 +2,21 @@ import { cn } from "@/lib/utils";
 import { humanize } from "@/lib/format";
 
 const tones = {
-  green: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  green: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
   amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  red: "bg-red-50 text-red-700 ring-red-600/20",
-  blue: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  red: "bg-red-50 text-red-800 ring-red-600/20",
+  blue: "bg-sky-50 text-sky-800 ring-sky-600/20",
   slate: "bg-slate-100 text-slate-700 ring-slate-500/20",
-  violet: "bg-violet-50 text-violet-700 ring-violet-600/20",
+  violet: "bg-violet-50 text-violet-800 ring-violet-600/20",
 };
 export type Tone = keyof typeof tones;
 
 export function Badge({ tone = "slate", className, children }: { tone?: Tone; className?: string; children: React.ReactNode }) {
-  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", tones[tone], className)}>{children}</span>;
+  return (
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset", tones[tone], className)}>
+      {children}
+    </span>
+  );
 }
 
 const STATUS_TONE: Record<string, Tone> = {

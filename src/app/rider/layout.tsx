@@ -17,7 +17,7 @@ export default async function RiderLayout({ children }: { children: React.ReactN
   }
   return (
     <DashboardShell area="rider" userId={s.userId} userName={p.full_name} notificationsHref="/rider/notifications" banner={banner}
-      switchTo={[{ href: "/passenger", label: "Switch to passenger" }, ...(s.isAdmin ? [{ href: "/admin", label: "Admin control center" }] : [])]}>
+      switchTo={[{ href: "/passenger", label: "Switch to Passenger" }, ...(s.isAdmin ? [{ href: "/admin", label: "Admin control center" }] : [])]}>
       {children}
     </DashboardShell>
   );

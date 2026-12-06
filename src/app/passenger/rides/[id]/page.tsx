@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BellRing, Bike, Car, PhoneCall } from "lucide-react";
 import { requireSession } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { signAsUser } from "@/lib/storage-user";
@@ -110,17 +112,41 @@ export default async function RideDetail({ params }: { params: Promise<{ id: str
 
         <div className="space-y-4">
           <Card>
-            <CardHeader><CardTitle>Ride provider</CardTitle></CardHeader>
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                {vehicle.category === "bike" ? <Bike className="size-4 text-emerald-600" /> : <Car className="size-4 text-emerald-600" />}
+                {vehicle.category === "bike" ? "Rider & Bike Details" : "Rider & Car Details"}
+              </CardTitle>
+              <Link href="/passenger/notifications" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">
+                <BellRing className="size-3.5" />
+                Ring settings
+              </Link>
+            </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center gap-3">
                 {avatar ? <img src={avatar} alt="" className="size-14 rounded-full object-cover" /> : <div className="size-14 rounded-full bg-slate-200" />}
-                <div><p className="font-semibold">{provider.full_name}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{provider.full_name}</p>
                   <p className="text-sm text-slate-500">{provider.verified ? `✓ Verified ${humanize(provider.user_category)}` : "Not verified"} · ★ {Number(provider.rating_avg).toFixed(1)} ({provider.rating_count})</p>
-                  {provider.phone && <a className="text-sm text-emerald-700 underline" href={`tel:${provider.phone}`}>{provider.phone}</a>}</div>
+                </div>
               </div>
+              {provider.phone && (
+                <a
+                  href={`tel:${provider.phone}`}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                >
+                  <PhoneCall className="size-4" />
+                  Call rider · {provider.phone}
+                </a>
+              )}
               {vphoto && <img src={vphoto} alt="Vehicle" className="aspect-video w-full rounded-xl object-cover" />}
-              <KeyValue items={[["Vehicle", `${vehicle.make} ${vehicle.model} (${vehicle.model_year})`], ["Colour", vehicle.color], ["Plate", <span key="pl" className="font-mono">{vehicle.plate}</span>],
-                ...(vehicle.category === "bike" ? [["Helmet", ride.helmet_available ? "Provided for passenger" : "Bring your own"] as [string, React.ReactNode]] : [])]} />
+              <KeyValue items={[
+                [vehicle.category === "bike" ? "Bike" : "Car", `${vehicle.make} ${vehicle.model} (${vehicle.model_year})`],
+                ["Colour", vehicle.color],
+                ["Plate", <span key="pl" className="font-mono font-semibold">{vehicle.plate}</span>],
+                ...(vehicle.category === "bike" ? [["Helmet", ride.helmet_available ? "Provided for passenger" : "Bring your own"] as [string, React.ReactNode]] : []),
+                ...(provider.phone ? [["Contact", provider.phone] as [string, React.ReactNode]] : []),
+              ]} />
               {!participant && <p className="text-xs text-slate-500">The full plate number and phone are shown once your booking is confirmed.</p>}
               {!d.is_provider && <div className="flex gap-2"><BlockUserButton userId={s.userId} targetId={provider.id} name={provider.full_name} /></div>}
             </CardContent>

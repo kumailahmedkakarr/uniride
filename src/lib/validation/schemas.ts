@@ -23,6 +23,7 @@ export const registerSchema = z.object({
   cnic: z.string().trim().refine(isValidCnic, "CNIC must have 13 digits, e.g. 54400-1234567-1"),
   campusId: z.string().uuid("Choose your campus"),
   category: z.enum(["student", "staff"]),
+  accountIntent: z.enum(["passenger", "rider", "both"]).default("passenger"),
   acceptTerms: z.literal("on", { message: "You must accept the terms and safety policy" }),
 });
 

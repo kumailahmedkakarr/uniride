@@ -8,7 +8,7 @@ export interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  mobile?: boolean; // shown in the bottom bar
+  mobile?: boolean; // shown as a direct button in the 5-button bottom bar
   section?: string; // starts a new labelled group in the sidebar
   short?: string; // bottom-bar label
 }
@@ -17,11 +17,11 @@ export interface NavItem {
 export const IMMERSIVE = ["/passenger/request", "/rider/online"];
 
 export const ADMIN_NAV: NavItem[] = [
-  { section: "Operations", href: "/admin", label: "Overview", icon: LayoutDashboard, mobile: true },
-  { href: "/admin/users", label: "Users Management", icon: Users, mobile: true },
+  { section: "Operations", href: "/admin", label: "Overview", short: "Home", icon: LayoutDashboard, mobile: true },
+  { href: "/admin/users", label: "Users Management", short: "Users", icon: Users, mobile: true },
   { section: "Verification", href: "/admin/verification/students", label: "Student Verification", icon: GraduationCap },
   { href: "/admin/verification/staff", label: "Staff Verification", icon: BriefcaseBusiness },
-  { href: "/admin/vehicles", label: "Vehicle Management", icon: Car, mobile: true },
+  { href: "/admin/vehicles", label: "Vehicle Management", short: "Vehicles", icon: Car, mobile: true },
   { href: "/admin/registration-payments", label: "Vehicle Registration Payments", icon: Receipt },
   { section: "Rides", href: "/admin/rides", label: "Ride Management", icon: Route },
   { href: "/admin/bookings", label: "Booking Management", icon: CalendarCheck },
@@ -32,10 +32,10 @@ export const ADMIN_NAV: NavItem[] = [
   { section: "Safety & setup", href: "/admin/campuses", label: "Campuses Management", icon: Building2 },
   { href: "/admin/routes", label: "Route Management", icon: MapPinned },
   { href: "/admin/complaints", label: "Complaints and Disputes", icon: MessageSquareWarning },
-  { href: "/admin/emergency", label: "Emergency Monitoring", icon: Siren, mobile: true },
+  { href: "/admin/emergency", label: "Emergency Monitoring", short: "SOS", icon: Siren, mobile: true },
   { href: "/admin/reports", label: "Reports and Analytics", icon: BarChart3 },
   { href: "/admin/notifications", label: "Notifications", icon: Bell },
-  { href: "/admin/settings", label: "System Settings", icon: Settings },
+  { href: "/admin/settings", label: "System Settings", short: "Settings", icon: Settings, mobile: true },
   { href: "/admin/roles", label: "Admin Roles and Permissions", icon: ShieldCheck },
   { href: "/admin/audit", label: "Audit Logs", icon: ScrollText },
 ];
@@ -57,14 +57,14 @@ export const RIDER_NAV: NavItem[] = [
   { href: "/rider/ratings", label: "Ratings", icon: Star },
   { href: "/rider/notifications", label: "Notifications", icon: Bell },
   { href: "/rider/safety", label: "Safety Center", icon: ShieldCheck },
-  { href: "/rider/profile", label: "Profile", icon: UserRound },
+  { href: "/rider/profile", label: "Profile", short: "Profile", icon: UserRound, mobile: true },
   { href: "/rider/support", label: "Support", icon: LifeBuoy },
 ];
 
 export const PASSENGER_NAV: NavItem[] = [
-  { section: "Travel", href: "/passenger", label: "Home", icon: Home, mobile: true },
+  { section: "Travel", href: "/passenger", label: "Home", short: "Home", icon: Home, mobile: true },
   { href: "/passenger/request", label: "Ride Now", short: "Ride", icon: Zap, mobile: true },
-  { href: "/passenger/find", label: "Find a Ride", icon: Search, mobile: true },
+  { href: "/passenger/find", label: "Find a Ride", short: "Find", icon: Search, mobile: true },
   { href: "/passenger/rides", label: "Available Rides", icon: ListChecks },
   { href: "/passenger/bookings", label: "My Bookings", short: "Trips", icon: BookmarkCheck, mobile: true },
   { href: "/passenger/active", label: "Active Ride", icon: Navigation },
@@ -75,7 +75,7 @@ export const PASSENGER_NAV: NavItem[] = [
   { href: "/passenger/notifications", label: "Notifications", icon: Bell },
   { href: "/passenger/emergency-contacts", label: "Emergency Contacts", icon: PhoneCall },
   { href: "/passenger/safety", label: "Safety Center", icon: ShieldCheck },
-  { href: "/passenger/profile", label: "Profile", icon: UserRound },
+  { href: "/passenger/profile", label: "Profile", short: "Profile", icon: UserRound, mobile: true },
   { href: "/passenger/support", label: "Support", icon: LifeBuoy },
 ];
 

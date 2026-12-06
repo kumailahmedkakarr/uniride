@@ -42,10 +42,14 @@ export async function registerAction(_: RegisterState, form: FormData): Promise<
   // Create the auth user (sends the confirmation email).
   const origin = (await headers()).get("origin") ?? serverEnv().NEXT_PUBLIC_APP_URL;
   const supabase = await supabaseServer();
+  const nextPath = v.accountIntent === "passenger" ? "/onboarding/verify" : "/onboarding/verify?intent=rider";
   const { data: signUp, error: signUpError } = await supabase.auth.signUp({
     email: v.email,
     password: v.password,
-    options: { emailRedirectTo: `${origin}/auth/callback?next=/onboarding/verify` },
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+      data: { account_intent: v.accountIntent },
+    },
   });
   if (signUpError) return { ok: false, message: signUpError.message };
   const user = signUp.user;
@@ -85,12 +89,23 @@ export async function registerAction(_: RegisterState, form: FormData): Promise<
   if (secretError) return rollback("Could not store identity details securely.");
 
   if (precheck === "duplicate_pending") await admin.rpc("_flag_duplicates", { p_profile: user.id });
-  await admin.from("audit_logs").insert({ actor_id: user.id, action: "registered", entity_type: "profile", entity_id: user.id, details: { duplicate: precheck === "duplicate_pending" } });
+  await admin.from("audit_logs").insert({
+    actor_id: user.id,
+    action: "registered",
+    entity_type: "profile",
+    entity_id: user.id,
+    details: { duplicate: precheck === "duplicate_pending", account_intent: v.accountIntent },
+  });
+
+  const riderNote =
+    v.accountIntent === "passenger"
+      ? ""
+      : " Once verified, register your bike or car under the same account to switch between booking and offering rides.";
 
   return {
     ok: true,
     message: signUp.session
-      ? "Account created. Continue to identity verification."
-      : `We sent a confirmation link to ${v.email}. Confirm your email, then upload your identity documents to get verified.`,
+      ? `Account created. Continue to identity verification.${riderNote}`
+      : `We sent a confirmation link to ${v.email}. Confirm your email, then upload your identity documents to get verified.${riderNote}`,
   };
 }

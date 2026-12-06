@@ -2,6 +2,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { dateTime } from "@/lib/format";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { MarkAllRead } from "./mark-all-read";
+import { NotificationSettingsPanel } from "./notification-settings";
 import { cn } from "@/lib/utils";
 
 /** Shared by all three dashboards — RLS returns only the signed-in user's notifications. */
@@ -10,10 +11,11 @@ export async function NotificationsList({ title = "Notifications", extra }: { ti
   const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(100);
   const rows = (data ?? []) as { id: string; title: string; body: string; type: string; read_at: string | null; created_at: string }[];
   return (
-    <>
+    <div className="space-y-4">
       <PageHeader title={title} actions={rows.some((r) => !r.read_at) ? <MarkAllRead /> : undefined} />
+      <NotificationSettingsPanel />
       {extra}
-      {rows.length === 0 ? <EmptyState title="No notifications yet" /> : (
+      {rows.length === 0 ? <EmptyState title="No notifications yet" description="Ride updates, rider arrival rings, and messages will appear here." /> : (
         <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
           {rows.map((n) => (
             <li key={n.id} className={cn("flex gap-3 p-4", !n.read_at && "bg-emerald-50/40")}>
@@ -27,6 +29,6 @@ export async function NotificationsList({ title = "Notifications", extra }: { ti
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }

@@ -20,9 +20,13 @@ export default async function VerifyPage() {
           <StatusBadge status={p.verification_status} />
         </div>
         {p.verification_status === "verified" && (
-          <Alert tone="success" title="You are verified">You can book rides and register vehicles. <Link className="font-semibold underline" href="/dashboard">Go to dashboard</Link></Alert>
+          <Alert tone="success" title="You are verified">
+            You can book rides as a passenger and register a bike or car as a rider.{" "}
+            <Link className="font-semibold underline" href="/passenger">Book a ride</Link>{" · "}
+            <Link className="font-semibold underline" href="/rider/vehicles/new">Register bike / car</Link>
+          </Alert>
         )}
-        {p.verification_status === "pending" && <Alert tone="info" title="Under review">An administrator is reviewing your documents. You will get a notification.</Alert>}
+        {p.verification_status === "pending" && <Alert tone="info" title="Under review">An administrator is reviewing your documents. Once approved, you can book rides or register a bike/car under this account.</Alert>}
         {p.verification_status === "rejected" && <Alert tone="error" title="Verification rejected">{p.verification_notes ?? "Please upload clearer documents and submit again."}</Alert>}
         {(p.verification_status === "unsubmitted" || p.verification_status === "rejected") && (
           <VerifyForm userId={s.userId} category={p.user_category}

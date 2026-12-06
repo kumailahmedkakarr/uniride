@@ -1,15 +1,34 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { BellRing } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { errorMessage, pkr } from "@/lib/format";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { RpcButton } from "@/components/ui/rpc-button";
 
-/** OTP-gated pickup and drop-off. The database verifies the code and limits attempts. */
-export function TripActions({ tripId, status, paymentMethod, paymentStatus, amount, name }: {
-  tripId: string; status: string; paymentMethod: string; paymentStatus: string | null; amount: number; name: string;
+/** OTP-gated pickup and drop-off plus one-tap arrival ring ping for the passenger. */
+export function TripActions({
+  tripId,
+  rideId,
+  me,
+  passengerId,
+  status,
+  paymentMethod,
+  paymentStatus,
+  amount,
+  name,
+}: {
+  tripId: string;
+  rideId?: string;
+  me?: string;
+  passengerId?: string;
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string | null;
+  amount: number;
+  name: string;
 }) {
   const router = useRouter();
   const [otp, setOtp] = useState("");
@@ -27,11 +46,33 @@ export function TripActions({ tripId, status, paymentMethod, paymentStatus, amou
     router.refresh();
   });
 
+  const notifyArrived = () => start(async () => {
+    if (!rideId || !me || !passengerId) return;
+    const { error } = await supabaseBrowser().from("ride_messages").insert({
+      ride_id: rideId,
+      sender_id: me,
+      recipient_id: passengerId,
+      body: "I have arrived and am waiting at your pickup point.",
+    });
+    if (error) return setMsg({ ok: false, text: errorMessage(error) });
+    setMsg({ ok: true, text: `Arrival ring sent to ${name}` });
+  });
+
   if (status === "confirmed" || status === "picked_up") {
     const stage = status === "confirmed" ? "start" : "end";
     return (
-      <div className="space-y-2 rounded-xl bg-slate-50 p-3">
-        <p className="text-sm font-medium">{stage === "start" ? `Ask ${name} for their pickup (start) code` : `Ask ${name} for their drop-off (end) code`}</p>
+      <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-slate-900">
+            {stage === "start" ? `Ask ${name} for their pickup (start) code` : `Ask ${name} for their drop-off (end) code`}
+          </p>
+          {stage === "start" && rideId && me && passengerId && (
+            <Button type="button" size="sm" variant="brand" disabled={pending} onClick={notifyArrived}>
+              <BellRing className="size-3.5" />
+              Arrived &amp; Waiting (Ring)
+            </Button>
+          )}
+        </div>
         <div className="flex gap-2">
           <Input inputMode="numeric" pattern="[0-9]*" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="4-digit code" className="max-w-40 font-mono tracking-widest" aria-label="Trip code" />
           <Button disabled={pending || otp.length < 4 || (stage === "end" && isCash && !cash)} onClick={() => call(stage === "start" ? "verify_pickup" : "complete_trip")}>{stage === "start" ? "Confirm pickup" : "Complete trip"}</Button>
