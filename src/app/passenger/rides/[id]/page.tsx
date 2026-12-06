@@ -75,9 +75,38 @@ export default async function RideDetail({ params }: { params: Promise<{ id: str
             </Card>
           )}
           {(ride.status === "in_progress" && participant) ? (
-            <LiveTracker rideId={ride.id} origin={{ lat: ride.origin_lat, lng: ride.origin_lng, name: ride.origin_name }} destination={{ lat: ride.destination_lat, lng: ride.destination_lng, name: ride.destination_name }} />
+            <LiveTracker
+              rideId={ride.id}
+              origin={{ lat: ride.origin_lat, lng: ride.origin_lng, name: ride.origin_name }}
+              pickup={{ lat: ride.pickup_lat ?? ride.origin_lat, lng: ride.pickup_lng ?? ride.origin_lng, name: ride.pickup_point_name }}
+              destination={{ lat: ride.destination_lat, lng: ride.destination_lng, name: ride.destination_name }}
+              routeGeometry={ride.route_geometry}
+              estimatedDurationMin={ride.estimated_duration_minutes}
+              distanceKm={ride.distance_km}
+              status={ride.status}
+            />
           ) : (
-            <Card className="overflow-hidden p-2"><MapView height={288} markers={points.map((p, i) => ({ ...p, label: p.name, color: i === 0 ? "#059669" : i === points.length - 1 ? "#dc2626" : "#d97706" }))} /></Card>
+            <Card className="overflow-hidden p-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-2 pt-1 text-xs">
+                <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 font-semibold text-[#0B1F46]">
+                  Maximum ride distance: 30 KM
+                </span>
+                <span className="font-medium text-slate-600">
+                  {ride.distance_km} km{ride.estimated_duration_minutes ? ` · ~${ride.estimated_duration_minutes} min` : ""}
+                </span>
+              </div>
+              <MapView
+                height={288}
+                path={ride.route_geometry && ride.route_geometry.length > 1 ? ride.route_geometry : undefined}
+                markers={points.map((p, i) => ({
+                  ...p,
+                  label: p.name,
+                  kind: i === 0 ? "pickup" : i === points.length - 1 ? "dropoff" : "point",
+                  color: i === 0 ? "#059669" : i === points.length - 1 ? "#dc2626" : "#d97706",
+                }))}
+                showLocate
+              />
+            </Card>
           )}
           {trip && (
             <Card>
@@ -154,7 +183,7 @@ export default async function RideDetail({ params }: { params: Promise<{ id: str
           <Card>
             <CardHeader><CardTitle>How the contribution is calculated</CardTitle></CardHeader>
             <CardContent>
-              <KeyValue items={[["Route distance", `${ride.distance_km} km (${ride.distance_source})`], ["Fuel efficiency", `${ride.mileage_kmpl} km/L`], ["Petrol price", `${pkr(ride.fuel_price_pkr)}/L`],
+              <KeyValue items={[["Route distance", `${ride.distance_km} km (${ride.distance_source})`], ...(ride.estimated_duration_minutes ? [["Estimated travel time", `~${ride.estimated_duration_minutes} min`] as [string, React.ReactNode]] : []), ["Fuel efficiency", `${ride.mileage_kmpl} km/L`], ["Petrol price", `${pkr(ride.fuel_price_pkr)}/L`],
                 ["Total petrol cost", pkr(ride.total_fuel_cost, { decimals: true })], ["Shared by", `rider + ${ride.seats_total} seat(s)`], ["Per seat (full route)", pkr(ride.per_seat_contribution, { decimals: true })],
                 ["Stops", d.stops.length ? d.stops.map((x) => x.name).join(" → ") : "None"], ["Notes", ride.notes ?? "—"]]} />
               <p className="mt-2 text-xs text-slate-500">This is cost-sharing for petrol, not a taxi fare. Shorter segments pay proportionally less (minimum 25%).</p>

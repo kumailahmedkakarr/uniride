@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { currentPlace, type Place } from "@/lib/location";
 import { Btn, C, Field, P } from "./ui";
 
-const QUETTA = { latitude: 30.2, longitude: 66.98, latitudeDelta: 0.15, longitudeDelta: 0.15 };
+const QUETTA = { latitude: 30.1798, longitude: 66.975, latitudeDelta: 0.16, longitudeDelta: 0.16 };
 
 /** Choose a place: current GPS location, a campus/admin preset, a saved place, or a pin dropped on the map. */
 export function PlacePicker({ label, value, onChange, allowCurrent }: { label: string; value: Place | null; onChange: (p: Place) => void; allowCurrent?: boolean }) {

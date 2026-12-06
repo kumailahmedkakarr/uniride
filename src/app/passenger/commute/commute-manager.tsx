@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { commuteSchema } from "@/lib/validation/schemas";
 import { errorMessage, humanize } from "@/lib/format";
+import { PASSENGER_DISTANCE_LIMIT_ERROR } from "@/lib/maps/quetta";
 import { LocationPicker } from "@/components/maps/location-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -38,7 +39,12 @@ export function CommuteManager({ userId, commutes, presets, campuses, defaultCam
         </CardContent></Card>
       ))}
       <Card>
-        <CardHeader><CardTitle>Add a commute</CardTitle></CardHeader>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+          <CardTitle>Add a commute</CardTitle>
+          <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 text-xs font-semibold text-[#0B1F46]">
+            Maximum ride distance: 30 KM
+          </span>
+        </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={(e) => {
             e.preventDefault();
@@ -47,13 +53,33 @@ export function CommuteManager({ userId, commutes, presets, campuses, defaultCam
             const parsed = commuteSchema.safeParse({ direction: fd.get("direction"), days, pickup, destination: dest, preferredTime: fd.get("time"), flexMinutes: fd.get("flex"), vehicleCategory: fd.get("cat") || undefined });
             if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Check the form");
             const v = parsed.data;
-            run(sb.from("recurring_commutes").insert({
-              profile_id: userId, campus_id: String(fd.get("campus") || "") || null, direction: v.direction, days_of_week: v.days,
-              pickup_name: v.pickup.name, pickup_lat: v.pickup.lat, pickup_lng: v.pickup.lng,
-              destination_name: v.destination.name, destination_lat: v.destination.lat, destination_lng: v.destination.lng,
-              preferred_time: v.preferredTime, flex_minutes: v.flexMinutes, vehicle_category: String(fd.get("cat") || "") || null,
-            }));
-            setPickup(null); setDest(null); setError(null);
+            const campusId = String(fd.get("campus") || "") || null;
+            const cat = String(fd.get("cat") || "") || null;
+            start(async () => {
+              setError(null);
+              const vRes = await fetch("/api/rides/validate", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  points: [{ lat: v.pickup.lat, lng: v.pickup.lng }, { lat: v.destination.lat, lng: v.destination.lng }],
+                  role: "passenger",
+                  actionType: "commute",
+                }),
+              });
+              const vJson = (await vRes.json().catch(() => null)) as { allowed?: boolean; error?: string } | null;
+              if (!vRes.ok || !vJson?.allowed) {
+                return setError(vJson?.error ?? PASSENGER_DISTANCE_LIMIT_ERROR);
+              }
+              const { error } = await sb.from("recurring_commutes").insert({
+                profile_id: userId, campus_id: campusId, direction: v.direction, days_of_week: v.days,
+                pickup_name: v.pickup.name, pickup_lat: v.pickup.lat, pickup_lng: v.pickup.lng,
+                destination_name: v.destination.name, destination_lat: v.destination.lat, destination_lng: v.destination.lng,
+                preferred_time: v.preferredTime, flex_minutes: v.flexMinutes, vehicle_category: cat,
+              });
+              if (error) return setError(errorMessage(error));
+              setPickup(null); setDest(null); setError(null);
+              router.refresh();
+            });
           }}>
             <div className="grid gap-4 md:grid-cols-2">
               <LocationPicker label="From" value={pickup} onChange={setPickup} presets={presets} />

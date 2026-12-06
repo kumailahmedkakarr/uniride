@@ -13,13 +13,16 @@ import { Input, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { NamedPlace } from "@/lib/types";
 
-type Quote = { distance_km: number; contribution: number; commission: number; commission_rate: number; provider_share: number; total_fuel_cost: number; mileage_kmpl: number; petrol_price_pkr: number; drivers_nearby: number };
+import { PASSENGER_DISTANCE_LIMIT_ERROR } from "@/lib/maps/quetta";
+
+type Quote = { distance_km: number; max_distance_km?: number; estimated_duration_minutes?: number; contribution: number; commission: number; commission_rate: number; provider_share: number; total_fuel_cost: number; mileage_kmpl: number; petrol_price_pkr: number; drivers_nearby: number };
 export type Live = {
   id: string; status: string; pickup_name: string; dropoff_name: string; seats: number; quoted_contribution: number; expires_at: string; ride_id: string | null;
   pickup_lat?: number; pickup_lng?: number; dropoff_lat?: number; dropoff_lng?: number;
 };
 type Cat = "bike" | "car";
 type Picking = { target: "pickup" | "dest"; onMap: boolean } | null;
+type RoutePreview = { distanceKm: number | null; durationMin?: number | null; source: string; geometry?: [number, number][] | null; withinLimit?: boolean; maxDistanceKm?: number; limitMessage?: string | null };
 
 const OPTIONS: { cat: Cat; name: string; icon: typeof Bike; capacity: string; max: number }[] = [
   { cat: "bike", name: "URS Bike", icon: Bike, capacity: "1 passenger · helmet provided", max: 1 },
@@ -58,7 +61,7 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
   const [note, setNote] = useState("");
   const [showNote, setShowNote] = useState(false);
   const [showFare, setShowFare] = useState(false);
-  const [route, setRoute] = useState<{ distanceKm: number | null; source: string } | null>(null);
+  const [route, setRoute] = useState<RoutePreview | null>(null);
   const [quotes, setQuotes] = useState<Partial<Record<Cat, Quote | null>>>({});
   const [quoting, setQuoting] = useState(false);
   const [live, setLive] = useState<Live | null>(initial);
@@ -77,16 +80,27 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
   };
   useEffect(() => { if (!initial) locate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Server quotes for both vehicle types (road distance via the authenticated proxy when available).
+  // Server quotes for both vehicle types (road distance + 30 KM enforcement via authenticated proxy).
   useEffect(() => {
-    if (!pickup || !dest) { setQuotes({}); return; }
+    if (!pickup || !dest) { setQuotes({}); setRoute(null); setError(null); return; }
     let cancelled = false;
     setQuoting(true);
+    setError(null);
     (async () => {
-      const res = await fetch("/api/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ points: [pickup, dest].map(({ lat, lng }) => ({ lat, lng })) }) });
-      const r = res.ok ? ((await res.json()) as { distanceKm: number | null; source: string }) : { distanceKm: null, source: "estimated" };
+      const res = await fetch("/api/route", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ points: [pickup, dest].map(({ lat, lng }) => ({ lat, lng })), role: "passenger", context: "instant_quote" }),
+      });
+      const r: RoutePreview = res.ok ? ((await res.json()) as RoutePreview) : { distanceKm: null, source: "estimated", withinLimit: true };
       if (cancelled) return;
       setRoute(r);
+      if (r.withinLimit === false) {
+        setQuotes({ bike: null, car: null });
+        setError(r.limitMessage ?? PASSENGER_DISTANCE_LIMIT_ERROR);
+        setQuoting(false);
+        return;
+      }
       const results = await Promise.all(OPTIONS.map((o) =>
         sb.rpc("quote_instant_ride", { p_seats: o.cat === "bike" ? 1 : seats, p_category: o.cat, olat: pickup.lat, olng: pickup.lng, dlat: dest.lat, dlng: dest.lng, p_distance_km: r.distanceKm })));
       if (cancelled) return;
@@ -120,11 +134,28 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
   const request = () => start(async () => {
     if (!pickup || !dest || !quote) return;
     setError(null);
+    const vRes = await fetch("/api/rides/validate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        points: [pickup, dest].map(({ lat, lng }) => ({ lat, lng })),
+        role: "passenger",
+        actionType: "instant_request",
+        claimedDistanceKm: route?.distanceKm ?? quote.distance_km,
+      }),
+    });
+    const vJson = (await vRes.json().catch(() => null)) as (RoutePreview & { allowed?: boolean; error?: string }) | null;
+    if (!vRes.ok || !vJson?.allowed) {
+      setError(vJson?.error ?? PASSENGER_DISTANCE_LIMIT_ERROR);
+      return;
+    }
+
+    const src = vJson.source === "mapbox" || vJson.source === "osrm" ? vJson.source : "estimated";
     const { data, error } = await sb.rpc("request_instant_ride", {
       p_pickup_name: pickup.name, p_pickup_lat: pickup.lat, p_pickup_lng: pickup.lng,
       p_dropoff_name: dest.name, p_dropoff_lat: dest.lat, p_dropoff_lng: dest.lng,
-      p_seats: cat === "bike" ? 1 : seats, p_category: cat, p_payment_method: method, p_distance_km: route?.distanceKm ?? null,
-      p_distance_source: route?.source === "mapbox" ? "mapbox" : "estimated", p_note: note.trim() || null,
+      p_seats: cat === "bike" ? 1 : seats, p_category: cat, p_payment_method: method, p_distance_km: vJson.distanceKm,
+      p_distance_source: src, p_note: note.trim() || null,
     });
     if (error) return setError(errorMessage(error));
     setLive({
@@ -139,8 +170,14 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
   const d0 = live?.dropoff_lat != null ? { lat: live.dropoff_lat, lng: live.dropoff_lng!, name: live.dropoff_name } : dest;
   if (p0) markers.push({ ...p0, label: p0.name, kind: "pickup" });
   if (d0) markers.push({ ...d0, label: d0.name, kind: "dropoff" });
-  if (picking?.onMap) presets.slice(0, 20).forEach((p) => markers.push({ ...p, label: p.name, color: "#94a3b8" }));
-  const path = p0 && d0 && !picking?.onMap ? ([[p0.lat, p0.lng], [d0.lat, d0.lng]] as [number, number][]) : undefined;
+  if (picking?.onMap) presets.slice(0, 20).forEach((p) => markers.push({ ...p, label: p.name, color: "#0B1F46" }));
+  const path =
+    !picking?.onMap && route?.geometry && route.geometry.length > 1
+      ? route.geometry
+      : p0 && d0 && !picking?.onMap
+        ? ([[p0.lat, p0.lng], [d0.lat, d0.lng]] as [number, number][])
+        : undefined;
+  const isStraightFallback = !(route?.geometry && route.geometry.length > 1);
 
   // Keep both pins visible beside (desktop) or above (mobile) the panel.
   const [view, setView] = useState({ desktop: false, h: 800 });
@@ -154,7 +191,7 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
 
   return (
     <div className="absolute inset-0">
-      <MapView bare height="100%" markers={markers} path={path} dashed fitPadding={fitPadding}
+      <MapView bare height="100%" markers={markers} path={path} dashed={isStraightFallback} fitPadding={fitPadding} showLocate
         onClick={picking?.onMap ? (pt) => {
           const place = { name: `Pinned point · ${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)}`, ...pt };
           if (picking.target === "pickup") setPickup(place); else setDest(place);
@@ -187,7 +224,12 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
               onPick={(p) => { if (picking.target === "pickup") setPickup(p); else setDest(p); setPicking(null); }} />
           ) : !dest || !pickup ? (
             <div className="overflow-y-auto p-5 pt-3">
-              <h1 className="text-2xl font-bold tracking-tight">Where to?</h1>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="text-2xl font-bold tracking-tight">Where to?</h1>
+                <span className="rounded-md bg-[#0B1F46] px-2 py-0.5 text-[11px] font-semibold text-[#E5AA24]">
+                  Quetta · Max 30 KM
+                </span>
+              </div>
               <TripFields pickup={pickup} dest={dest} gps={gps} onPickup={() => setPicking({ target: "pickup", onMap: false })} onDest={() => setPicking({ target: "dest", onMap: false })} />
               {gps === "denied" && !pickup && <p className="mt-2 text-xs text-amber-700">Location permission is off. Choose your pickup from the list or the map, or allow location in your browser settings.</p>}
               <ul className="mt-4 divide-y divide-slate-100">
@@ -198,7 +240,7 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
                       <button onClick={() => (!pickup ? setPickup(p) : setDest(p))} className="flex w-full items-center gap-3 py-3 text-left">
                         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100"><Icon className="size-5 text-slate-700" /></span>
                         <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name.replace(/^[^:]+:\s*/, "")}</span>
-                          <span className="block truncate text-xs text-slate-500">{p.name.includes(":") ? p.name.split(":")[0] : pickup ? (haversineKm(pickup, p) < 0.35 ? "You are here" : `${haversineKm(pickup, p).toFixed(1)} km away`) : "Popular place"}</span></span>
+                          <span className="block truncate text-xs text-slate-500">{p.name.includes(":") ? p.name.split(":")[0] : pickup ? (haversineKm(pickup, p) < 0.35 ? "You are here" : `${haversineKm(pickup, p).toFixed(1)} km away`) : "Popular Quetta place"}</span></span>
                         <ChevronRight className="size-4 text-slate-300" />
                       </button>
                     </li>
@@ -212,8 +254,16 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
                 <button onClick={() => setDest(null)} aria-label="Change destination" className="rounded-full p-2 hover:bg-slate-100"><ArrowLeft className="size-5" /></button>
                 <button onClick={() => setPicking({ target: "dest", onMap: false })} className="min-w-0 flex-1 text-left">
                   <p className="truncate text-sm font-semibold">{dest.name.replace(/^[^:]+:\s*/, "")}</p>
-                  <p className="truncate text-xs text-slate-500">from {pickup.name} {quote ? `· ${quote.distance_km} km${route?.source === "mapbox" ? "" : " (est.)"}` : ""}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    from {pickup.name}
+                    {quote
+                      ? ` · ${quote.distance_km} km${route?.source === "mapbox" || route?.source === "osrm" ? "" : " (est.)"}${(route?.durationMin ?? quote.estimated_duration_minutes) ? ` · ~${route?.durationMin ?? quote.estimated_duration_minutes} min` : ""}`
+                      : route?.distanceKm != null
+                        ? ` · ${route.distanceKm} km`
+                        : ""}
+                  </p>
                 </button>
+                <span className="shrink-0 rounded-md bg-[#F5F7FB] px-2 py-1 text-[10px] font-semibold text-[#0B1F46]">Max 30 KM</span>
               </div>
               <div className="flex-1 space-y-4 overflow-y-auto p-4">
                 <div className="space-y-2" role="radiogroup" aria-label="Choose a ride">
@@ -267,13 +317,16 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
                     </button>
                     {showFare && (
                       <dl className="mt-2 space-y-1 text-slate-600">
-                        <Row k="Distance" v={`${quote.distance_km} km${route?.source === "mapbox" ? " by road" : " (estimated)"}`} />
+                        <Row k="Distance" v={`${quote.distance_km} km${route?.source === "mapbox" || route?.source === "osrm" ? " by road" : " (estimated)"}`} />
+                        {(route?.durationMin ?? quote.estimated_duration_minutes) != null && (
+                          <Row k="Estimated travel time" v={`~${route?.durationMin ?? quote.estimated_duration_minutes} min`} />
+                        )}
                         <Row k="Fuel efficiency" v={`${quote.mileage_kmpl} km/L`} />
                         <Row k="Petrol price" v={`${pkr(quote.petrol_price_pkr)}/L`} />
                         <Row k="Total petrol" v={pkr(quote.total_fuel_cost, { decimals: true })} />
                         <Row k="Shared by" v={`rider + ${cat === "bike" ? 1 : seats} seat(s)`} />
                         <Row k={`Includes ${quote.commission_rate}% URS commission`} v={pkr(quote.commission, { decimals: true })} />
-                        <p className="pt-1 text-xs">Cost-sharing for petrol, not a taxi fare. You never pay more than this.</p>
+                        <p className="pt-1 text-xs">Cost-sharing for petrol, not a taxi fare. Maximum ride distance: {quote.max_distance_km ?? 30} KM.</p>
                       </dl>
                     )}
                   </div>
@@ -281,7 +334,7 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin, initi
                 {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
               </div>
               <div className="border-t border-slate-100 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-4">
-                <Button size="lg" className="w-full" disabled={pending || !quote} onClick={request}>
+                <Button size="lg" className="w-full" disabled={pending || !quote || route?.withinLimit === false} onClick={request}>
                   {pending && <Loader2 className="animate-spin" />}
                   {quote ? `Request ${option.name.replace("URS ", "")} · ${pkr(quote.contribution, { decimals: true })}` : "Request ride"}
                 </Button>

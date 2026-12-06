@@ -4,11 +4,11 @@ import { router, useFocusEffect } from "expo-router";
 import { supabase, errorText } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { pkr } from "@/lib/format";
-import type { Place } from "@/lib/location";
+import { fetchDrivingRoute, PASSENGER_DISTANCE_LIMIT_ERROR, type MobileRouteResult, type Place } from "@/lib/location";
 import { PlacePicker } from "@/components/place-picker";
 import { Banner, Btn, C, Card, Chip, Field, H, P, Row } from "@/components/ui";
 
-type Quote = { distance_km: number; contribution: number; commission: number; commission_rate: number; total_fuel_cost: number; mileage_kmpl: number; petrol_price_pkr: number; drivers_nearby: number };
+type Quote = { distance_km: number; max_distance_km?: number; estimated_duration_minutes?: number; contribution: number; commission: number; commission_rate: number; total_fuel_cost: number; mileage_kmpl: number; petrol_price_pkr: number; drivers_nearby: number };
 type Live = { id: string; status: string; expires_at: string; ride_id: string | null; pickup_name: string; dropoff_name: string; quoted_contribution: number };
 
 export default function RideNow() {
@@ -19,6 +19,7 @@ export default function RideNow() {
   const [cat, setCat] = useState<string | null>(null);
   const [method, setMethod] = useState<"cash" | "digital">("cash");
   const [note, setNote] = useState("");
+  const [route, setRoute] = useState<MobileRouteResult | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,9 +34,31 @@ export default function RideNow() {
   }, []));
 
   useEffect(() => {
-    if (!pickup || !dest) { setQuote(null); return; }
-    supabase.rpc("quote_instant_ride", { p_seats: seats, p_category: cat, olat: pickup.lat, olng: pickup.lng, dlat: dest.lat, dlng: dest.lng, p_distance_km: null })
-      .then(({ data, error }) => { setError(error ? errorText(error) : null); setQuote(error ? null : (data as Quote)); });
+    if (!pickup || !dest) { setQuote(null); setRoute(null); setError(null); return; }
+    let cancelled = false;
+    (async () => {
+      const r = await fetchDrivingRoute([pickup, dest], "passenger");
+      if (cancelled) return;
+      setRoute(r);
+      if (!r.withinLimit) {
+        setQuote(null);
+        setError(r.limitMessage ?? PASSENGER_DISTANCE_LIMIT_ERROR);
+        return;
+      }
+      const { data, error } = await supabase.rpc("quote_instant_ride", {
+        p_seats: seats,
+        p_category: cat,
+        olat: pickup.lat,
+        olng: pickup.lng,
+        dlat: dest.lat,
+        dlng: dest.lng,
+        p_distance_km: r.distanceKm,
+      });
+      if (cancelled) return;
+      setError(error ? errorText(error) : null);
+      setQuote(error ? null : (data as Quote));
+    })();
+    return () => { cancelled = true; };
   }, [pickup, dest, seats, cat]);
 
   // Realtime + poll while searching; jump to the ride when a rider accepts.
@@ -80,6 +103,7 @@ export default function RideNow() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
       {!verified && <Banner tone="warn">Only verified students and staff can request rides. Complete verification on the web app.</Banner>}
+      <Banner>Quetta service area · Maximum ride distance: 30 KM</Banner>
       <PlacePicker label="Pickup" value={pickup} onChange={setPickup} allowCurrent />
       <PlacePicker label="Where to?" value={dest} onChange={setDest} />
       <Card>
@@ -95,19 +119,27 @@ export default function RideNow() {
         <Card>
           <P muted>Your petrol share (never more than this)</P>
           <Text style={{ fontSize: 30, fontWeight: "800", color: C.green }}>{pkr(quote.contribution)}</Text>
-          <Row k="Distance (estimated)" v={`${quote.distance_km} km`} />
+          <Row k={`Distance (${route?.source === "mapbox" || route?.source === "osrm" ? "road route" : "estimated"})`} v={`${quote.distance_km} km`} />
+          {(route?.durationMin ?? quote.estimated_duration_minutes) ? <Row k="Estimated travel time" v={`~${route?.durationMin ?? quote.estimated_duration_minutes} min`} /> : null}
           <Row k="Petrol" v={`${pkr(quote.petrol_price_pkr)}/L · ${quote.mileage_kmpl} km/L`} />
           <Row k={`Includes URS commission (${quote.commission_rate}%)`} v={pkr(quote.commission)} />
           <Text style={{ color: quote.drivers_nearby ? C.green : C.amber, fontWeight: "700" }}>{quote.drivers_nearby ? `${quote.drivers_nearby} rider(s) online nearby` : "No riders online nearby right now"}</Text>
         </Card>
       )}
       {error && <Banner tone="error">{error}</Banner>}
-      <Btn title="Request ride" loading={busy} disabled={!verified || !quote || !pickup || !dest} onPress={async () => {
+      <Btn title="Request ride" loading={busy} disabled={!verified || !quote || !pickup || !dest || route?.withinLimit === false} onPress={async () => {
+        if (!pickup || !dest) return;
         setBusy(true); setError(null);
+        const r = await fetchDrivingRoute([pickup, dest], "passenger");
+        if (!r.withinLimit) {
+          setBusy(false);
+          return setError(r.limitMessage ?? PASSENGER_DISTANCE_LIMIT_ERROR);
+        }
         const { data, error } = await supabase.rpc("request_instant_ride", {
-          p_pickup_name: pickup!.name, p_pickup_lat: pickup!.lat, p_pickup_lng: pickup!.lng,
-          p_dropoff_name: dest!.name, p_dropoff_lat: dest!.lat, p_dropoff_lng: dest!.lng,
-          p_seats: seats, p_category: cat, p_payment_method: method, p_note: note || null,
+          p_pickup_name: pickup.name, p_pickup_lat: pickup.lat, p_pickup_lng: pickup.lng,
+          p_dropoff_name: dest.name, p_dropoff_lat: dest.lat, p_dropoff_lng: dest.lng,
+          p_seats: seats, p_category: cat, p_payment_method: method,
+          p_distance_km: r.distanceKm, p_distance_source: r.source, p_note: note || null,
         });
         setBusy(false);
         if (error) return setError(errorText(error));

@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, GraduationCap, BriefcaseBusiness, Car, Receipt, Route, CalendarCheck, Percent, AlertCircle, CreditCard,
   Wallet, Building2, MapPinned, MessageSquareWarning, Siren, BarChart3, Bell, Settings, ShieldCheck, ScrollText, PlusCircle, Bike,
-  Inbox, Navigation, TrendingUp, History, Star, LifeBuoy, UserRound, Search, ListChecks, BookmarkCheck, Repeat, PhoneCall, Home, Zap, Power,
+  Inbox, Navigation, TrendingUp, History, Star, LifeBuoy, UserRound, Search, ListChecks, BookmarkCheck, Repeat, PhoneCall, Home, Zap, Power, Radar,
 } from "lucide-react";
 
 export interface NavItem {
@@ -29,7 +29,8 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/dues", label: "Driver Outstanding Dues", icon: AlertCircle },
   { href: "/admin/payments", label: "Payment Transactions", icon: CreditCard },
   { href: "/admin/wallets", label: "Wallet Management", icon: Wallet },
-  { section: "Safety & setup", href: "/admin/campuses", label: "Campuses Management", icon: Building2 },
+  { section: "Safety & setup", href: "/admin/service-area", label: "Live Location & Service Area", icon: Radar },
+  { href: "/admin/campuses", label: "Campuses Management", icon: Building2 },
   { href: "/admin/routes", label: "Route Management", icon: MapPinned },
   { href: "/admin/complaints", label: "Complaints and Disputes", icon: MessageSquareWarning },
   { href: "/admin/emergency", label: "Emergency Monitoring", short: "SOS", icon: Siren, mobile: true },

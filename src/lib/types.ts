@@ -80,7 +80,11 @@ export interface Ride {
   pickup_lng: number | null;
   departure_at: string;
   distance_km: number;
+  route_distance_km?: number | null;
   distance_source: string;
+  route_geometry?: [number, number][] | null;
+  estimated_duration_minutes?: number | null;
+  service_area_id?: string | null;
   seats_total: number;
   seats_available: number;
   fuel_price_pkr: number;
@@ -95,6 +99,22 @@ export interface Ride {
   is_instant?: boolean;
   started_at: string | null;
   completed_at: string | null;
+}
+
+export interface ServiceArea {
+  id: string;
+  city_name: string;
+  province: string;
+  country: string;
+  center_latitude: number;
+  center_longitude: number;
+  radius_km: number;
+  boundary_geojson?: unknown;
+  allowed_vehicle_categories: string[];
+  maximum_ride_distance_km: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface SearchRide {

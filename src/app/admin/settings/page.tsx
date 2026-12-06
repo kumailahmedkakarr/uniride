@@ -17,7 +17,8 @@ const GROUPS: [string, string, string][] = [
   ["instant.", "Ride now (on-demand)", "Turn on-demand requests on or off, the matching radius, how long a request searches, and when idle riders are taken offline."],
   ["payments.", "Payments", "Sandbox keeps all digital payments in clearly-labelled test mode. Switch to live only after gateway credentials are configured and tested."],
   ["safety.", "Safety", "Emergency contacts and helmet / seat-belt policy."],
-  ["location.", "Location privacy", "GPS retention period."],
+  ["location.", "Location privacy & distance limits", "GPS retention period and maximum allowed ride distance (30 KM default; synced with Service Areas)."],
+  ["service_area.", "Service area", "Default city configuration. Manage cities, radiuses, and active areas in Live Location & Service Area."],
   ["notifications.", "Notifications", "Push and email channels."],
   ["app.", "Languages", "Enabled interface languages (ISO codes)."],
 ];

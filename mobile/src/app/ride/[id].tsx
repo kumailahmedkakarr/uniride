@@ -8,7 +8,7 @@ import { SosButton } from "@/components/sos";
 import { Banner, Btn, C, Card, Chip, H, P, Row } from "@/components/ui";
 
 type Detail = {
-  ride: { id: string; status: string; is_instant: boolean; origin_name: string; destination_name: string; pickup_point_name: string; departure_at: string; pickup_lat: number | null; pickup_lng: number | null; origin_lat: number; origin_lng: number; destination_lat: number; destination_lng: number; distance_km: number; cancel_reason: string | null };
+  ride: { id: string; status: string; is_instant: boolean; origin_name: string; destination_name: string; pickup_point_name: string; departure_at: string; pickup_lat: number | null; pickup_lng: number | null; origin_lat: number; origin_lng: number; destination_lat: number; destination_lng: number; distance_km: number; estimated_duration_minutes?: number | null; route_geometry?: [number, number][] | null; cancel_reason: string | null };
   provider: { full_name: string; verified: boolean; rating_avg: number; rating_count: number; phone: string | null; user_category: string };
   vehicle: { category: string; make: string; model: string; color: string; plate: string };
   my_trip: { id: string; status: string; contribution_amount: number; payment_method: string; start_otp: string | null; end_otp: string | null; payment_status: string | null; rated: boolean } | null;
@@ -44,7 +44,15 @@ export default function RideScreen() {
       <P muted>{dateTime(ride.departure_at)} · {humanize(ride.status)}</P>
       {ride.status === "cancelled" && <Banner tone="error">Cancelled{ride.cancel_reason ? `: ${ride.cancel_reason}` : ""}</Banner>}
       {active && trip?.status === "confirmed" && ride.is_instant && <Banner tone="ok">Your rider is on the way. Share your pickup code only when you meet.</Banner>}
-      <LiveMap rideId={ride.id} pickup={pickup} dest={{ lat: ride.destination_lat, lng: ride.destination_lng, name: ride.destination_name }} live={Boolean(active)} />
+      <LiveMap
+        rideId={ride.id}
+        pickup={pickup}
+        dest={{ lat: ride.destination_lat, lng: ride.destination_lng, name: ride.destination_name }}
+        live={Boolean(active)}
+        routeGeometry={ride.route_geometry}
+        distanceKm={ride.distance_km}
+        estimatedDurationMin={ride.estimated_duration_minutes}
+      />
 
       {active && trip && (
         <Card style={{ borderColor: C.green, borderWidth: 2 }}>

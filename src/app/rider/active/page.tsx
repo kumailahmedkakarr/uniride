@@ -83,7 +83,16 @@ export default async function ActiveRide() {
               <RpcButton fn="complete_ride" args={{ p_ride_id: ride.id }} label="Finish ride" size="lg" className="w-full" confirm="Finish this ride? Location sharing stops." />
           )}
         </div>
-        <LiveTracker rideId={ride.id} origin={{ lat: ride.origin_lat, lng: ride.origin_lng, name: ride.origin_name }} destination={{ lat: ride.destination_lat, lng: ride.destination_lng, name: ride.destination_name }} />
+        <LiveTracker
+          rideId={ride.id}
+          origin={{ lat: ride.origin_lat, lng: ride.origin_lng, name: ride.origin_name }}
+          pickup={{ lat: ride.pickup_lat ?? ride.origin_lat, lng: ride.pickup_lng ?? ride.origin_lng, name: ride.pickup_point_name }}
+          destination={{ lat: ride.destination_lat, lng: ride.destination_lng, name: ride.destination_name }}
+          routeGeometry={ride.route_geometry}
+          estimatedDurationMin={ride.estimated_duration_minutes}
+          distanceKm={ride.distance_km}
+          status={ride.status}
+        />
       </div>
     </>
   );

@@ -3,6 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { errorMessage, pkr } from "@/lib/format";
+import { evaluateDistanceLimit, PASSENGER_DISTANCE_LIMIT_ERROR } from "@/lib/maps/quetta";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Field, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -27,19 +28,60 @@ export function BookingForm({ ride, points, maxSeats, methods, verified, testMod
   useEffect(() => {
     if (to <= from) return setQuote(null);
     supabaseBrowser().rpc("quote_booking", { p_ride_id: ride.id, p_seats: seats, p_pickup_lat: points[from].lat, p_pickup_lng: points[from].lng, p_dropoff_lat: points[to].lat, p_dropoff_lng: points[to].lng })
-      .then(({ data, error }) => { setQuote(error ? null : (data as Quote)); if (error) setError(errorMessage(error)); });
+      .then(({ data, error }) => {
+        if (error) {
+          setQuote(null);
+          setError(errorMessage(error));
+          return;
+        }
+        const q = data as Quote;
+        const limitCheck = evaluateDistanceLimit(q.segment_km, "passenger");
+        if (!limitCheck.allowed) {
+          setQuote(q);
+          setError(limitCheck.message ?? PASSENGER_DISTANCE_LIMIT_ERROR);
+        } else {
+          setError(null);
+          setQuote(q);
+        }
+      });
   }, [ride.id, seats, from, to, points]);
 
   if (!verified) return <Alert tone="warning" title="Verification required">Only verified students and staff can book rides. Complete identity verification to continue.</Alert>;
 
+  const withinDistanceLimit = quote ? evaluateDistanceLimit(quote.segment_km, "passenger").allowed : false;
+
   return (
     <Card>
-      <CardHeader><CardTitle>Request a seat</CardTitle><CardDescription>The rider confirms requests. You are not charged until the trip is completed.</CardDescription></CardHeader>
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-2">
+        <div>
+          <CardTitle>Request a seat</CardTitle>
+          <CardDescription>The rider confirms requests. You are not charged until the trip is completed.</CardDescription>
+        </div>
+        <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 text-xs font-semibold text-[#0B1F46]">
+          Maximum ride distance: 30 KM
+        </span>
+      </CardHeader>
       <CardContent>
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => {
           e.preventDefault();
+          if (!quote || !withinDistanceLimit) return setError(PASSENGER_DISTANCE_LIMIT_ERROR);
           const msg = String(new FormData(e.currentTarget).get("message") ?? "");
           start(async () => {
+            setError(null);
+            const vRes = await fetch("/api/rides/validate", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                points: [points[from], points[to]].map(({ lat, lng }) => ({ lat, lng })),
+                role: "passenger",
+                actionType: "booking",
+                claimedDistanceKm: quote.segment_km,
+              }),
+            });
+            const vJson = (await vRes.json().catch(() => null)) as { allowed?: boolean; error?: string } | null;
+            if (!vRes.ok || !vJson?.allowed) {
+              return setError(vJson?.error ?? PASSENGER_DISTANCE_LIMIT_ERROR);
+            }
             const { error } = await supabaseBrowser().rpc("request_booking", {
               p_ride_id: ride.id, p_seats: seats, p_pickup_name: points[from].name, p_dropoff_name: points[to].name,
               p_pickup_lat: points[from].lat, p_pickup_lng: points[from].lng, p_dropoff_lat: points[to].lat, p_dropoff_lng: points[to].lng,
@@ -64,7 +106,7 @@ export function BookingForm({ ride, points, maxSeats, methods, verified, testMod
             </div>
           )}
           {error && <p className="text-sm text-red-600 sm:col-span-2" role="alert">{error}</p>}
-          <Button className="sm:col-span-2" size="lg" disabled={pending || !quote}>Send booking request</Button>
+          <Button className="sm:col-span-2" size="lg" disabled={pending || !quote || !withinDistanceLimit}>Send booking request</Button>
         </form>
       </CardContent>
     </Card>

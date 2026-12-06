@@ -650,7 +650,12 @@ export function AppHome() {
                   <div className="space-y-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <h2 className="font-display text-xl font-bold tracking-tight text-slate-900">Plan a campus trip</h2>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-display text-xl font-bold tracking-tight text-slate-900">Plan a campus trip</h2>
+                          <span className="rounded-md bg-[#F5F7FB] px-2 py-0.5 text-[11px] font-semibold text-[#0B1F46]">
+                            Quetta · Max 30 KM
+                          </span>
+                        </div>
                         <p className="text-xs text-slate-500">Pick pickup, campus, and vehicle to view rider &amp; bike details.</p>
                       </div>
                       <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="Vehicle">
@@ -737,12 +742,12 @@ export function AppHome() {
                   <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#0B1F46] p-3.5 text-white sm:p-4">
                     <div>
                       <p className="text-xs text-[#E5AA24]">
-                        {pickup.name} → {campusId === "city" ? "City Campus" : "Takatu Campus"} · {distanceKm} km
+                        {pickup.name} → {campusId === "city" ? "City Campus" : "Takatu Campus"} · {distanceKm} km (within 30 KM limit)
                       </p>
                       <p className="mt-0.5 font-display text-xl font-bold tabular-nums sm:text-2xl">Rs. {perSeat} / seat</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Button type="button" variant="warning" size="default" onClick={handleBookPreview}>
+                      <Button type="button" variant="warning" size="default" disabled={distanceKm > 30} onClick={handleBookPreview}>
                         View rider &amp; ring
                       </Button>
                     </div>

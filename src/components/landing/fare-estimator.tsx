@@ -59,7 +59,7 @@ export function FareEstimator() {
           <div>
             <div className="mb-1.5 flex items-baseline justify-between">
               <label htmlFor="estimator-distance" className="text-xs font-medium text-slate-700 sm:text-sm">
-                Trip distance
+                Trip distance (Max 30 KM)
               </label>
               <span className="font-mono text-sm font-semibold tabular-nums text-slate-900">{distanceKm} km</span>
             </div>
@@ -67,16 +67,16 @@ export function FareEstimator() {
               id="estimator-distance"
               type="range"
               min={4}
-              max={40}
+              max={30}
               step={1}
-              value={distanceKm}
+              value={Math.min(distanceKm, 30)}
               onChange={(e) => setDistanceKm(Number(e.target.value))}
               className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-emerald-600"
             />
             <div className="mt-1 flex justify-between font-mono text-[11px] tabular-nums text-slate-400">
               <span>4 km</span>
-              <span>20 km</span>
-              <span>40 km</span>
+              <span>15 km</span>
+              <span>30 km (Max)</span>
             </div>
           </div>
 
