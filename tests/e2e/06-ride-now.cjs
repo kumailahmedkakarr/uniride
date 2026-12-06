@@ -16,16 +16,15 @@ const step = (s) => console.log('\n=== ' + s);
 
   step('Passenger requests a ride');
   await pax.goto(BASE + '/passenger/request');
-  await pax.locator('button:has-text("Use my location")').first().click();
-  await pax.waitForTimeout(2500);
-  const destPresets = pax.locator('select[aria-label^="Where to?"]');
-  const opts = await destPresets.locator('option').allInnerTexts();
-  await destPresets.selectOption({ label: opts.find((o) => o.includes('Takatu')) });
-  await pax.selectOption('#cat', 'bike');
+  await pax.waitForTimeout(2500); // pickup is filled from the browser's real GPS
+  await pax.locator('button:has-text("Where to?")').first().click();
+  await pax.fill('input[aria-label="Search destination"]', 'Takatu');
+  await pax.locator('button:has-text("Takatu")').first().click();
+  await pax.locator('button[role=radio]:has-text("URS Bike")').click();
   await pax.waitForTimeout(4000);
   await shot(pax, 'e2e-02-pax-quote');
   console.log('quote =>', (await text(pax)).match(/Rs\.?\s?[\d,.]+[^.]{0,80}/g)?.slice(0, 3), (await text(pax)).match(/\d+ (riders?|drivers?)[^.]{0,40}/gi));
-  await pax.click('button:has-text("Request ride")');
+  await pax.locator('button:has-text("Request Bike")').click();
   await pax.waitForTimeout(3000);
   await shot(pax, 'e2e-03-pax-searching');
   console.log('searching =>', (await text(pax)).match(/(Finding|Looking|Searching)[^.]{0,100}/i)?.[0]);

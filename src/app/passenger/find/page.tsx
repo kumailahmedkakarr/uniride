@@ -5,7 +5,8 @@ import { passengerPresets } from "@/lib/data/passenger";
 import { PageHeader, EmptyState, Alert } from "@/components/ui/misc";
 import { Card, CardContent } from "@/components/ui/card";
 import { RideCard } from "@/components/ride/ride-card";
-import { SearchForm, decodePlace } from "../search-form";
+import { SearchForm } from "../search-form";
+import { decodePlace } from "@/lib/place-codec";
 import type { SearchRide } from "@/lib/types";
 
 export const metadata = { title: "Find a ride" };

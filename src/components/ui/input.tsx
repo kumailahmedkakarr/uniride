@@ -1,10 +1,10 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const field = "w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:bg-slate-50 disabled:text-slate-500";
+const field = "w-full rounded-xl border border-transparent bg-slate-100 px-3.5 text-sm text-slate-900 placeholder:text-slate-500 transition-colors focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-0 disabled:bg-slate-50 disabled:text-slate-400";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => (
-  <input ref={ref} className={cn(field, "h-10", className)} {...p} />
+  <input ref={ref} className={cn(field, "h-11", className)} {...p} />
 ));
 Input.displayName = "Input";
 
@@ -14,7 +14,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
 Textarea.displayName = "Textarea";
 
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => (
-  <select ref={ref} className={cn(field, "h-10", className)} {...p} />
+  <select ref={ref} className={cn(field, "h-11", className)} {...p} />
 ));
 Select.displayName = "Select";
 

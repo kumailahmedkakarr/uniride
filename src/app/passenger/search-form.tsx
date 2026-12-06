@@ -6,16 +6,11 @@ import { LocationPicker } from "@/components/maps/location-picker";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { NamedPlace } from "@/lib/types";
+import { encodePlace } from "@/lib/place-codec";
 
 export type SearchState = { pickup?: NamedPlace; dest?: NamedPlace; date?: string; from?: string; to?: string; cat?: string; seats?: string; max?: string };
 
-const enc = (p?: NamedPlace) => (p ? `${p.lat.toFixed(6)},${p.lng.toFixed(6)},${p.name}` : "");
-export function decodePlace(v?: string): NamedPlace | undefined {
-  if (!v) return undefined;
-  const [lat, lng, ...rest] = v.split(",");
-  const p = { lat: Number(lat), lng: Number(lng), name: rest.join(",").slice(0, 120) };
-  return Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 ? p : undefined;
-}
+const enc = encodePlace;
 
 export function SearchForm({ presets, initial, compact }: { presets: NamedPlace[]; initial: SearchState; compact?: boolean }) {
   const router = useRouter();

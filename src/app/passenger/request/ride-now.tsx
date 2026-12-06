@@ -1,56 +1,110 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bike, Car, Loader2, Users } from "lucide-react";
+import {
+  ArrowLeft, Banknote, Bike, Building2, Car, ChevronDown, ChevronRight, Crosshair, Loader2, MapPin, MessageSquare, Minus, Plus, Search, Smartphone, Star, X,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { errorMessage, pkr } from "@/lib/format";
-import { LocationPicker } from "@/components/maps/location-picker";
-import { MapView } from "@/components/maps";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Field, Select, Textarea } from "@/components/ui/input";
+import { haversineKm } from "@/lib/fare";
+import { MapView, type MapMarker } from "@/components/maps";
 import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/misc";
+import { Input, Textarea } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import type { NamedPlace } from "@/lib/types";
 
 type Quote = { distance_km: number; contribution: number; commission: number; commission_rate: number; provider_share: number; total_fuel_cost: number; mileage_kmpl: number; petrol_price_pkr: number; drivers_nearby: number };
-type Live = { id: string; status: string; pickup_name: string; dropoff_name: string; seats: number; quoted_contribution: number; expires_at: string; ride_id: string | null };
+export type Live = {
+  id: string; status: string; pickup_name: string; dropoff_name: string; seats: number; quoted_contribution: number; expires_at: string; ride_id: string | null;
+  pickup_lat?: number; pickup_lng?: number; dropoff_lat?: number; dropoff_lng?: number;
+};
+type Cat = "bike" | "car";
+type Picking = { target: "pickup" | "dest"; onMap: boolean } | null;
 
-export function RideNow({ presets, initial, methods, testMode, timeoutMin }: { presets: NamedPlace[]; initial: Live | null; methods: string[]; testMode: boolean; timeoutMin: number }) {
+const OPTIONS: { cat: Cat; name: string; icon: typeof Bike; capacity: string; max: number }[] = [
+  { cat: "bike", name: "URS Bike", icon: Bike, capacity: "1 passenger · helmet provided", max: 1 },
+  { cat: "car", name: "URS Car", icon: Car, capacity: "Up to 4 passengers", max: 4 },
+];
+
+/** "Near BUITEMS City Campus" when a known place is close, otherwise rounded coordinates. */
+function labelFor(lat: number, lng: number, presets: NamedPlace[]) {
+  let best: { p: NamedPlace; d: number } | null = null;
+  for (const p of presets) {
+    const d = haversineKm({ lat, lng }, p);
+    if (!best || d < best.d) best = { p, d };
+  }
+  if (best && best.d <= 0.35) return `Near ${best.p.name.replace(/^[^:]+:\s*/, "")}`;
+  return `Current location · ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+}
+
+function placeIcon(p: NamedPlace) {
+  if (p.name.includes(":")) return Star; // saved places are "Label: name"
+  if (/campus/i.test(p.name)) return Building2;
+  return MapPin;
+}
+
+export function RideNow({ presets, initial, methods, testMode, timeoutMin, initialDest }: {
+  presets: NamedPlace[]; initial: Live | null; methods: string[]; testMode: boolean; timeoutMin: number; initialDest?: NamedPlace;
+}) {
   const router = useRouter();
+  const sb = supabaseBrowser();
   const [pickup, setPickup] = useState<NamedPlace | null>(null);
-  const [dest, setDest] = useState<NamedPlace | null>(null);
+  const [dest, setDest] = useState<NamedPlace | null>(initialDest ?? null);
+  const [picking, setPicking] = useState<Picking>(null);
+  const [gps, setGps] = useState<"locating" | "ok" | "denied" | "unavailable">("locating");
+  const [cat, setCat] = useState<Cat>("bike");
   const [seats, setSeats] = useState(1);
-  const [cat, setCat] = useState("");
   const [method, setMethod] = useState(methods[0] ?? "cash");
+  const [note, setNote] = useState("");
+  const [showNote, setShowNote] = useState(false);
+  const [showFare, setShowFare] = useState(false);
   const [route, setRoute] = useState<{ distanceKm: number | null; source: string } | null>(null);
-  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quotes, setQuotes] = useState<Partial<Record<Cat, Quote | null>>>({});
+  const [quoting, setQuoting] = useState(false);
   const [live, setLive] = useState<Live | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const sb = supabaseBrowser();
 
-  // Server quote (road distance via the authenticated proxy when available).
+  // Pickup defaults to the phone's real GPS position (never a guessed one).
+  const locate = () => {
+    if (!navigator.geolocation) return setGps("unavailable");
+    setGps("locating");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setGps("ok"); setPickup({ name: labelFor(pos.coords.latitude, pos.coords.longitude, presets), lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+      (err) => setGps(err.code === 1 ? "denied" : "unavailable"),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
+    );
+  };
+  useEffect(() => { if (!initial) locate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Server quotes for both vehicle types (road distance via the authenticated proxy when available).
   useEffect(() => {
-    if (!pickup || !dest) { setQuote(null); return; }
+    if (!pickup || !dest) { setQuotes({}); return; }
     let cancelled = false;
+    setQuoting(true);
     (async () => {
       const res = await fetch("/api/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ points: [pickup, dest].map(({ lat, lng }) => ({ lat, lng })) }) });
       const r = res.ok ? ((await res.json()) as { distanceKm: number | null; source: string }) : { distanceKm: null, source: "estimated" };
       if (cancelled) return;
       setRoute(r);
-      const { data, error } = await sb.rpc("quote_instant_ride", { p_seats: seats, p_category: cat || null, olat: pickup.lat, olng: pickup.lng, dlat: dest.lat, dlng: dest.lng, p_distance_km: r.distanceKm });
+      const results = await Promise.all(OPTIONS.map((o) =>
+        sb.rpc("quote_instant_ride", { p_seats: o.cat === "bike" ? 1 : seats, p_category: o.cat, olat: pickup.lat, olng: pickup.lng, dlat: dest.lat, dlng: dest.lng, p_distance_km: r.distanceKm })));
       if (cancelled) return;
-      setError(error ? errorMessage(error) : null);
-      setQuote(error ? null : (data as Quote));
+      const next: Partial<Record<Cat, Quote | null>> = {};
+      OPTIONS.forEach((o, i) => { next[o.cat] = results[i].error ? null : (results[i].data as Quote); });
+      const firstError = results.find((x) => x.error)?.error;
+      setError(results.every((x) => x.error) && firstError ? errorMessage(firstError) : null);
+      setQuotes(next);
+      setQuoting(false);
     })();
     return () => { cancelled = true; };
-  }, [pickup, dest, seats, cat, sb]);
+  }, [pickup, dest, seats, sb]);
 
   // Live status of a searching request: realtime + a fallback poll.
   useEffect(() => {
     if (!live) return;
     const check = async () => {
-      const { data } = await sb.from("instant_requests").select("id, status, pickup_name, dropoff_name, seats, quoted_contribution, expires_at, ride_id").eq("id", live.id).maybeSingle();
+      const { data } = await sb.from("instant_requests").select("id, status, pickup_name, dropoff_name, seats, quoted_contribution, expires_at, ride_id, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng").eq("id", live.id).maybeSingle();
       if (!data) return;
       if (data.status === "accepted" && data.ride_id) router.push(`/passenger/rides/${data.ride_id}`);
       else setLive(data as Live);
@@ -60,80 +114,315 @@ export function RideNow({ presets, initial, methods, testMode, timeoutMin }: { p
     return () => { sb.removeChannel(ch); clearInterval(poll); };
   }, [live?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (live) return <Waiting live={live} onCancel={() => start(async () => {
-    const { error } = await sb.rpc("cancel_instant_request", { p_request_id: live.id });
-    if (error) setError(errorMessage(error)); else setLive(null);
-  })} onRetry={() => setLive(null)} pending={pending} error={error} />;
+  const quote = quotes[cat] ?? null;
+  const option = OPTIONS.find((o) => o.cat === cat)!;
+
+  const request = () => start(async () => {
+    if (!pickup || !dest || !quote) return;
+    setError(null);
+    const { data, error } = await sb.rpc("request_instant_ride", {
+      p_pickup_name: pickup.name, p_pickup_lat: pickup.lat, p_pickup_lng: pickup.lng,
+      p_dropoff_name: dest.name, p_dropoff_lat: dest.lat, p_dropoff_lng: dest.lng,
+      p_seats: cat === "bike" ? 1 : seats, p_category: cat, p_payment_method: method, p_distance_km: route?.distanceKm ?? null,
+      p_distance_source: route?.source === "mapbox" ? "mapbox" : "estimated", p_note: note.trim() || null,
+    });
+    if (error) return setError(errorMessage(error));
+    setLive({
+      id: data as string, status: "searching", pickup_name: pickup.name, dropoff_name: dest.name, seats: cat === "bike" ? 1 : seats, quoted_contribution: quote.contribution,
+      expires_at: new Date(Date.now() + timeoutMin * 60_000).toISOString(), ride_id: null, pickup_lat: pickup.lat, pickup_lng: pickup.lng, dropoff_lat: dest.lat, dropoff_lng: dest.lng,
+    });
+  });
+
+  // ---- Map content -----------------------------------------------------
+  const markers: MapMarker[] = [];
+  const p0 = live?.pickup_lat != null ? { lat: live.pickup_lat, lng: live.pickup_lng!, name: live.pickup_name } : pickup;
+  const d0 = live?.dropoff_lat != null ? { lat: live.dropoff_lat, lng: live.dropoff_lng!, name: live.dropoff_name } : dest;
+  if (p0) markers.push({ ...p0, label: p0.name, kind: "pickup" });
+  if (d0) markers.push({ ...d0, label: d0.name, kind: "dropoff" });
+  if (picking?.onMap) presets.slice(0, 20).forEach((p) => markers.push({ ...p, label: p.name, color: "#94a3b8" }));
+  const path = p0 && d0 && !picking?.onMap ? ([[p0.lat, p0.lng], [d0.lat, d0.lng]] as [number, number][]) : undefined;
+
+  // Keep both pins visible beside (desktop) or above (mobile) the panel.
+  const [view, setView] = useState({ desktop: false, h: 800 });
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1024px)");
+    const f = () => setView({ desktop: m.matches, h: window.innerHeight });
+    f(); m.addEventListener("change", f); window.addEventListener("resize", f);
+    return () => { m.removeEventListener("change", f); window.removeEventListener("resize", f); };
+  }, []);
+  const fitPadding: [number, number, number, number] = view.desktop ? [60, 60, 60, 460] : [50, 40, Math.round(view.h * 0.62), 40];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-      <Card>
-        <CardContent className="space-y-4 pt-5">
-          <LocationPicker label="Pickup (or use your current location)" value={pickup} onChange={setPickup} presets={presets} />
-          <LocationPicker label="Where to?" value={dest} onChange={setDest} presets={presets} color="#dc2626" />
-          {pickup && dest && <MapView height={220} markers={[{ ...pickup, label: pickup.name, color: "#059669" }, { ...dest, label: dest.name, color: "#dc2626" }]} />}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Field label="Vehicle" htmlFor="cat"><Select id="cat" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Any</option><option value="bike">Motorcycle</option><option value="car">Car</option></Select></Field>
-            <Field label="Seats" htmlFor="seats"><Select id="seats" value={seats} onChange={(e) => setSeats(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
-            <Field label="Payment" htmlFor="method"><Select id="method" value={method} onChange={(e) => setMethod(e.target.value)}>
-              {methods.includes("cash") && <option value="cash">Cash</option>}
-              {methods.includes("digital") && <option value="digital">Online{testMode ? " (test)" : ""}</option>}
-            </Select></Field>
+    <div className="absolute inset-0">
+      <MapView bare height="100%" markers={markers} path={path} dashed fitPadding={fitPadding}
+        onClick={picking?.onMap ? (pt) => {
+          const place = { name: `Pinned point · ${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)}`, ...pt };
+          if (picking.target === "pickup") setPickup(place); else setDest(place);
+          setPicking(null);
+        } : undefined} />
+
+      {picking?.onMap && (
+        <div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] flex justify-center px-3">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-lg">
+            Tap the map to set {picking.target === "pickup" ? "pickup" : "destination"}
+            <button onClick={() => setPicking({ ...picking, onMap: false })} aria-label="Cancel map selection" className="rounded-full bg-white/15 p-1"><X className="size-4" /></button>
           </div>
-          <Field label="Note for the rider (optional)" htmlFor="note"><Textarea id="note" rows={2} maxLength={300} placeholder="e.g. Standing at the main gate, blue jacket" /></Field>
-        </CardContent>
-      </Card>
-      <div className="space-y-3">
-        <Card className="lg:sticky lg:top-4">
-          <CardHeader><CardTitle>Your petrol share</CardTitle><CardDescription>Calculated by the server. You never pay more than this.</CardDescription></CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {!quote ? <p className="text-slate-500">Choose pickup and destination.</p> : (
-              <>
-                <p className="text-3xl font-bold text-emerald-700">{pkr(quote.contribution, { decimals: true })}</p>
-                <p className="text-slate-600">{quote.distance_km} km {route?.source === "mapbox" ? "road route" : "(estimated)"} · {quote.mileage_kmpl} km/L · {pkr(quote.petrol_price_pkr)}/L</p>
-                <p className="text-xs text-slate-500">Petrol {pkr(quote.total_fuel_cost, { decimals: true })} shared by the rider and {seats} passenger seat(s). Includes {quote.commission_rate}% URS commission ({pkr(quote.commission, { decimals: true })}).</p>
-                <p className={`flex items-center gap-2 font-medium ${quote.drivers_nearby ? "text-emerald-700" : "text-amber-700"}`}>
-                  {cat === "car" ? <Car className="size-4" /> : <Bike className="size-4" />}{quote.drivers_nearby ? `${quote.drivers_nearby} rider(s) online nearby` : "No riders online nearby right now"}
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
-        {error && <Alert tone="error">{error}</Alert>}
-        <Button size="lg" className="w-full" disabled={pending || !quote || !pickup || !dest} onClick={() => start(async () => {
-          const note = (document.getElementById("note") as HTMLTextAreaElement | null)?.value ?? "";
-          const { data, error } = await sb.rpc("request_instant_ride", {
-            p_pickup_name: pickup!.name, p_pickup_lat: pickup!.lat, p_pickup_lng: pickup!.lng,
-            p_dropoff_name: dest!.name, p_dropoff_lat: dest!.lat, p_dropoff_lng: dest!.lng,
-            p_seats: seats, p_category: cat || null, p_payment_method: method, p_distance_km: route?.distanceKm ?? null,
-            p_distance_source: route?.source === "mapbox" ? "mapbox" : "estimated", p_note: note || null,
-          });
-          if (error) return setError(errorMessage(error));
-          setLive({ id: data as string, status: "searching", pickup_name: pickup!.name, dropoff_name: dest!.name, seats, quoted_contribution: quote!.contribution, expires_at: new Date(Date.now() + timeoutMin * 60_000).toISOString(), ride_id: null });
-        })}>{pending && <Loader2 className="animate-spin" />}Request ride</Button>
-      </div>
+        </div>
+      )}
+
+      {!picking?.onMap && (
+        <section aria-label="Ride request" className="absolute inset-x-0 bottom-0 z-[1000] flex max-h-[80%] animate-sheet-up flex-col rounded-t-3xl bg-white shadow-[0_-10px_40px_rgba(15,23,42,.18)] lg:inset-x-auto lg:bottom-4 lg:left-4 lg:top-4 lg:max-h-none lg:w-[420px] lg:rounded-3xl">
+          <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-slate-200 lg:hidden" />
+          {live ? (
+            <Searching live={live} totalSec={timeoutMin * 60} pending={pending} error={error}
+              onCancel={() => start(async () => {
+                const { error } = await sb.rpc("cancel_instant_request", { p_request_id: live.id });
+                if (error) setError(errorMessage(error)); else setLive(null);
+              })}
+              onRetry={() => { setLive(null); setError(null); }} />
+          ) : picking ? (
+            <PlaceChooser target={picking.target} presets={presets} gps={gps}
+              onClose={() => setPicking(null)} onMap={() => setPicking({ ...picking, onMap: true })}
+              onCurrent={() => { locate(); setPicking(null); }}
+              onPick={(p) => { if (picking.target === "pickup") setPickup(p); else setDest(p); setPicking(null); }} />
+          ) : !dest || !pickup ? (
+            <div className="overflow-y-auto p-5 pt-3">
+              <h1 className="text-2xl font-bold tracking-tight">Where to?</h1>
+              <TripFields pickup={pickup} dest={dest} gps={gps} onPickup={() => setPicking({ target: "pickup", onMap: false })} onDest={() => setPicking({ target: "dest", onMap: false })} />
+              {gps === "denied" && !pickup && <p className="mt-2 text-xs text-amber-700">Location permission is off. Choose your pickup from the list or the map, or allow location in your browser settings.</p>}
+              <ul className="mt-4 divide-y divide-slate-100">
+                {presets.slice(0, 6).map((p, i) => {
+                  const Icon = placeIcon(p);
+                  return (
+                    <li key={`${p.name}-${i}`}>
+                      <button onClick={() => (!pickup ? setPickup(p) : setDest(p))} className="flex w-full items-center gap-3 py-3 text-left">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100"><Icon className="size-5 text-slate-700" /></span>
+                        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name.replace(/^[^:]+:\s*/, "")}</span>
+                          <span className="block truncate text-xs text-slate-500">{p.name.includes(":") ? p.name.split(":")[0] : pickup ? (haversineKm(pickup, p) < 0.35 ? "You are here" : `${haversineKm(pickup, p).toFixed(1)} km away`) : "Popular place"}</span></span>
+                        <ChevronRight className="size-4 text-slate-300" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 border-b border-slate-100 px-4 pb-3 pt-2 lg:pt-4">
+                <button onClick={() => setDest(null)} aria-label="Change destination" className="rounded-full p-2 hover:bg-slate-100"><ArrowLeft className="size-5" /></button>
+                <button onClick={() => setPicking({ target: "dest", onMap: false })} className="min-w-0 flex-1 text-left">
+                  <p className="truncate text-sm font-semibold">{dest.name.replace(/^[^:]+:\s*/, "")}</p>
+                  <p className="truncate text-xs text-slate-500">from {pickup.name} {quote ? `· ${quote.distance_km} km${route?.source === "mapbox" ? "" : " (est.)"}` : ""}</p>
+                </button>
+              </div>
+              <div className="flex-1 space-y-4 overflow-y-auto p-4">
+                <div className="space-y-2" role="radiogroup" aria-label="Choose a ride">
+                  {OPTIONS.map((o) => {
+                    const q = quotes[o.cat];
+                    const sel = cat === o.cat;
+                    return (
+                      <button key={o.cat} role="radio" aria-checked={sel} onClick={() => { setCat(o.cat); if (o.cat === "bike") setSeats(1); }}
+                        className={cn("flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition-colors", sel ? "border-slate-900 bg-slate-50" : "border-transparent hover:bg-slate-50")}>
+                        <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl", sel ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700")}><o.icon className="size-6" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">{o.name}</span>
+                          <span className="block truncate text-xs text-slate-500">{o.capacity}</span>
+                          {q && <span className={cn("mt-0.5 block text-xs font-medium", q.drivers_nearby ? "text-emerald-700" : "text-amber-700")}>{q.drivers_nearby ? `${q.drivers_nearby} online nearby` : "No riders online nearby"}</span>}
+                        </span>
+                        <span className="text-right">
+                          {quoting && q === undefined ? <Loader2 className="size-4 animate-spin text-slate-400" /> :
+                            q ? <><span className="block font-bold">{pkr(q.contribution, { decimals: true })}</span><span className="block text-[11px] text-slate-500">petrol share</span></> : <span className="text-xs text-slate-400">Unavailable</span>}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {cat === "car" && (
+                  <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
+                    <span className="text-sm font-medium">Seats</span>
+                    <div className="flex items-center gap-3">
+                      <button aria-label="Fewer seats" disabled={seats <= 1} onClick={() => setSeats((s) => s - 1)} className="grid size-9 place-items-center rounded-full bg-white shadow-sm disabled:opacity-40"><Minus className="size-4" /></button>
+                      <span className="w-4 text-center font-semibold" aria-live="polite">{seats}</span>
+                      <button aria-label="More seats" disabled={seats >= option.max} onClick={() => setSeats((s) => s + 1)} className="grid size-9 place-items-center rounded-full bg-white shadow-sm disabled:opacity-40"><Plus className="size-4" /></button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2" role="radiogroup" aria-label="Payment">
+                  {methods.includes("cash") && <PayChip on={method === "cash"} onClick={() => setMethod("cash")} icon={Banknote} label="Cash" />}
+                  {methods.includes("digital") && <PayChip on={method === "digital"} onClick={() => setMethod("digital")} icon={Smartphone} label={testMode ? "Online (test)" : "Easypaisa / JazzCash"} />}
+                </div>
+
+                {showNote ? (
+                  <Textarea autoFocus rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Standing at the main gate, blue jacket" aria-label="Note for the rider" />
+                ) : (
+                  <button onClick={() => setShowNote(true)} className="flex items-center gap-2 text-sm font-medium text-slate-700"><MessageSquare className="size-4" />Add a note for your rider</button>
+                )}
+
+                {quote && (
+                  <div className="rounded-2xl bg-slate-50 p-3 text-sm">
+                    <button onClick={() => setShowFare((s) => !s)} className="flex w-full items-center justify-between font-medium" aria-expanded={showFare}>
+                      How is {pkr(quote.contribution, { decimals: true })} calculated? <ChevronDown className={cn("size-4 transition-transform", showFare && "rotate-180")} />
+                    </button>
+                    {showFare && (
+                      <dl className="mt-2 space-y-1 text-slate-600">
+                        <Row k="Distance" v={`${quote.distance_km} km${route?.source === "mapbox" ? " by road" : " (estimated)"}`} />
+                        <Row k="Fuel efficiency" v={`${quote.mileage_kmpl} km/L`} />
+                        <Row k="Petrol price" v={`${pkr(quote.petrol_price_pkr)}/L`} />
+                        <Row k="Total petrol" v={pkr(quote.total_fuel_cost, { decimals: true })} />
+                        <Row k="Shared by" v={`rider + ${cat === "bike" ? 1 : seats} seat(s)`} />
+                        <Row k={`Includes ${quote.commission_rate}% URS commission`} v={pkr(quote.commission, { decimals: true })} />
+                        <p className="pt-1 text-xs">Cost-sharing for petrol, not a taxi fare. You never pay more than this.</p>
+                      </dl>
+                    )}
+                  </div>
+                )}
+                {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
+              </div>
+              <div className="border-t border-slate-100 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-4">
+                <Button size="lg" className="w-full" disabled={pending || !quote} onClick={request}>
+                  {pending && <Loader2 className="animate-spin" />}
+                  {quote ? `Request ${option.name.replace("URS ", "")} · ${pkr(quote.contribution, { decimals: true })}` : "Request ride"}
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }
 
-function Waiting({ live, onCancel, onRetry, pending, error }: { live: Live; onCancel: () => void; onRetry: () => void; pending: boolean; error: string | null }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const left = Math.max(0, Math.round((new Date(live.expires_at).getTime() - now) / 1000));
+function Row({ k, v }: { k: string; v: string }) {
+  return <div className="flex justify-between gap-3"><dt>{k}</dt><dd className="font-medium text-slate-800">{v}</dd></div>;
+}
+
+function PayChip({ on, onClick, icon: Icon, label }: { on: boolean; onClick: () => void; icon: typeof Banknote; label: string }) {
+  return (
+    <button role="radio" aria-checked={on} onClick={onClick}
+      className={cn("flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium", on ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700")}>
+      <Icon className="size-4" />{label}
+    </button>
+  );
+}
+
+function TripFields({ pickup, dest, gps, onPickup, onDest }: { pickup: NamedPlace | null; dest: NamedPlace | null; gps: string; onPickup: () => void; onDest: () => void }) {
+  return (
+    <div className="relative mt-4 rounded-2xl bg-slate-100 p-1.5">
+      <span className="absolute bottom-[34%] left-[22px] top-[34%] w-0.5 bg-slate-300" aria-hidden />
+      <button onClick={onPickup} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-white/60">
+        <span className="size-2.5 shrink-0 rounded-full bg-emerald-600 ring-4 ring-emerald-600/20" />
+        <span className="min-w-0 flex-1 truncate text-sm">{pickup ? pickup.name : gps === "locating" ? <span className="flex items-center gap-2 text-slate-500"><Loader2 className="size-3.5 animate-spin" />Finding your location…</span> : <span className="text-slate-500">Choose pickup</span>}</span>
+      </button>
+      <button onClick={onDest} className="flex w-full items-center gap-3 rounded-xl bg-white px-3 py-3 text-left shadow-sm">
+        <span className="size-2.5 shrink-0 bg-slate-900" />
+        <span className={cn("min-w-0 flex-1 truncate font-semibold", !dest && "text-slate-500")}>{dest ? dest.name : "Where to?"}</span>
+        <Search className="size-4 text-slate-400" />
+      </button>
+    </div>
+  );
+}
+
+function PlaceChooser({ target, presets, gps, onClose, onPick, onMap, onCurrent }: {
+  target: "pickup" | "dest"; presets: NamedPlace[]; gps: string; onClose: () => void; onPick: (p: NamedPlace) => void; onMap: () => void; onCurrent: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [remote, setRemote] = useState<NamedPlace[]>([]);
+  const [geocoder, setGeocoder] = useState(true);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    if (query.trim().length < 3) { setRemote([]); return; }
+    const t = setTimeout(async () => {
+      const res = await fetch(`/api/route?q=${encodeURIComponent(query)}`);
+      if (!res.ok) return;
+      const j = (await res.json()) as { results: NamedPlace[]; geocoder: boolean };
+      setGeocoder(j.geocoder);
+      setRemote(j.results);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query]);
+  const local = useMemo(() => presets.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())), [presets, query]);
+  const list = [...local, ...remote].slice(0, 12);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 p-4 pb-2">
+        <button onClick={onClose} aria-label="Back" className="rounded-full p-2 hover:bg-slate-100"><ArrowLeft className="size-5" /></button>
+        <div className="relative flex-1">
+          <span className={cn("absolute left-3.5 top-1/2 size-2.5 -translate-y-1/2", target === "pickup" ? "rounded-full bg-emerald-600" : "bg-slate-900")} />
+          <Input ref={inputRef} className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder={target === "pickup" ? "Search pickup" : "Search destination"} aria-label={target === "pickup" ? "Search pickup" : "Search destination"} />
+        </div>
+      </div>
+      <ul className="flex-1 divide-y divide-slate-100 overflow-y-auto px-4 pb-4">
+        {target === "pickup" && (
+          <li><button onClick={onCurrent} className="flex w-full items-center gap-3 py-3 text-left">
+            <span className="grid size-10 place-items-center rounded-full bg-blue-50"><Crosshair className="size-5 text-blue-600" /></span>
+            <span><span className="block font-medium">Use my current location</span>{gps === "denied" && <span className="block text-xs text-amber-700">Location permission is off in your browser</span>}</span>
+          </button></li>
+        )}
+        <li><button onClick={onMap} className="flex w-full items-center gap-3 py-3 text-left">
+          <span className="grid size-10 place-items-center rounded-full bg-slate-100"><MapPin className="size-5 text-slate-700" /></span>
+          <span className="font-medium">Choose on map</span>
+        </button></li>
+        {list.map((p, i) => {
+          const Icon = placeIcon(p);
+          return (
+            <li key={`${p.name}-${i}`}><button onClick={() => onPick(p)} className="flex w-full items-center gap-3 py-3 text-left">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100"><Icon className="size-5 text-slate-700" /></span>
+              <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name.replace(/^[^:]+:\s*/, "")}</span>
+                {p.name.includes(":") && <span className="block text-xs text-slate-500">{p.name.split(":")[0]}</span>}</span>
+            </button></li>
+          );
+        })}
+        {query.trim().length >= 3 && list.length === 0 && <li className="py-6 text-center text-sm text-slate-500">No matches.{!geocoder && " Address search needs a Mapbox token — choose on the map instead."}</li>}
+      </ul>
+    </div>
+  );
+}
+
+function Searching({ live, totalSec, onCancel, onRetry, pending, error }: { live: Live; totalSec: number; onCancel: () => void; onRetry: () => void; pending: boolean; error: string | null }) {
+  // null until mounted so server and client render the same markup (no clock-based hydration mismatch).
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const total = Math.max(60, totalSec);
+  const left = now === null ? total : Math.max(0, Math.round((new Date(live.expires_at).getTime() - now) / 1000));
   const over = live.status !== "searching" || left === 0;
   return (
-    <Card className="mx-auto max-w-lg text-center">
-      <CardContent className="space-y-4 py-10">
-        {!over ? <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-emerald-50"><Loader2 className="size-10 animate-spin text-emerald-600" /></div> : <Users className="mx-auto size-12 text-slate-400" />}
-        <div>
-          <p className="text-lg font-semibold">{over ? (live.status === "cancelled" ? "Request cancelled" : "No rider accepted in time") : "Finding a rider nearby…"}</p>
-          <p className="text-sm text-slate-500">{live.pickup_name} → {live.dropoff_name} · {live.seats} seat(s) · {pkr(live.quoted_contribution, { decimals: true })}</p>
-          {!over && <p className="mt-1 font-mono text-sm">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>}
+    <div className="space-y-4 p-5">
+      {!over ? (
+        <div className="flex items-center gap-4">
+          <span className="relative grid size-14 shrink-0 place-items-center">
+            <span className="absolute inset-0 animate-ping-slow rounded-full bg-emerald-500" />
+            <span className="relative grid size-14 place-items-center rounded-full bg-emerald-600 text-white"><Bike className="size-6" /></span>
+          </span>
+          <div>
+            <p className="text-lg font-bold">Finding your rider…</p>
+            <p className="text-sm text-slate-500">Nearby verified riders can see your request.</p>
+          </div>
         </div>
-        {error && <Alert tone="error">{error}</Alert>}
-        {over ? <Button onClick={onRetry}>Try again</Button> : <Button variant="outline" disabled={pending} onClick={onCancel}>Cancel request</Button>}
-        <p className="text-xs text-slate-500">Nothing is charged until your trip is completed.</p>
-      </CardContent>
-    </Card>
+      ) : (
+        <div>
+          <p className="text-lg font-bold">{live.status === "cancelled" ? "Request cancelled" : "No rider accepted in time"}</p>
+          <p className="text-sm text-slate-500">{live.status === "cancelled" ? "Nothing was charged." : "Riders may be busy right now. Try again, or book a scheduled ride."}</p>
+        </div>
+      )}
+      {!over && (
+        <div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-slate-900 transition-[width] duration-1000" style={{ width: `${Math.min(100, (left / total) * 100)}%` }} /></div>
+          <p className="mt-1 text-right font-mono text-xs text-slate-500">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} left</p>
+        </div>
+      )}
+      <div className="rounded-2xl bg-slate-50 p-3 text-sm">
+        <div className="flex items-center gap-3"><span className="size-2.5 rounded-full bg-emerald-600" /><span className="truncate">{live.pickup_name}</span></div>
+        <div className="ml-[4px] h-3 w-0.5 bg-slate-300" />
+        <div className="flex items-center gap-3"><span className="size-2.5 bg-slate-900" /><span className="truncate font-medium">{live.dropoff_name}</span></div>
+        <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-slate-600"><span>{live.seats} seat(s)</span><span className="font-semibold text-slate-900">{pkr(live.quoted_contribution, { decimals: true })}</span></div>
+      </div>
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
+      {over ? <Button size="lg" className="w-full" onClick={onRetry}>Try again</Button> : <Button size="lg" variant="soft" className="w-full" disabled={pending} onClick={onCancel}>Cancel request</Button>}
+      <p className="text-center text-xs text-slate-500">Nothing is charged until your trip is completed.</p>
+    </div>
   );
 }
